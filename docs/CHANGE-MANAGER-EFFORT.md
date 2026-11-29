@@ -104,6 +104,17 @@ Work that created the local UAT stack (Express / Prisma / React, core jobs/plann
 
 ---
 
+## Open / planned (not spent yet)
+
+| ID | Status | Change (short) | Planned (h) | Planned cost @ 50 | Notes |
+|----|--------|----------------|------------:|------------------:|-------|
+| CM-045 | Under review | Inspector notify on assign (email + staff bell) | 4–6 | 200–300 | Needs SMTP; inspectors have no login |
+| CM-046 | Under review | Invoiced flag + To-invoice board/table + daily email | 6–10 | 300–500 | Prefer flag on Closed jobs, not a new JobStatus |
+
+When implemented, move to the register above with **Actual** hours and refresh totals.
+
+---
+
 ## Running totals
 
 | Bucket | Hours | Cost @ 50 QAR/h |
@@ -138,4 +149,4 @@ Then refresh **Running totals**.
 
 ---
 
-*Last updated: 2026-11-26 (CM-044 effort log created)*
+*Last updated: 2026-11-29 (CM-045/046 planned)*

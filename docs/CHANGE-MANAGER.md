@@ -72,6 +72,8 @@ Living register of change requests for **Inspector Resource Planning & Productiv
 | CM-042 | 2026-11-25 | **Delete/inactive inspector**; **bulk CSV upload** for inspectors + job types; Settings already adds departments (e.g. Rope Access). | Stakeholder | Implemented | 2026-11-25: `PUT/DELETE /api/inspectors/:id`; `POST .../bulk-import` for inspectors & job-types; Inspectors/Job types Bulk upload UI. |
 | CM-043 | 2026-11-26 | New **User Guide** folder with single current guide; remove outdated staff guide from `docs/`. | Stakeholder | Implemented | 2026-11-26: `docs/USER GUIDE/Inspection-Hub-User-Guide.md` (dept IA, rates, bulk, delete, Settings). |
 | CM-044 | 2026-11-26 | **Effort log:** second change-manager file with hours/minutes and cost @ 50 QAR/h; historical estimates + rule for actual time on future CMs. | Internal | Implemented | 2026-11-26: [`docs/CHANGE-MANAGER-EFFORT.md`](./CHANGE-MANAGER-EFFORT.md). |
+| CM-045 | 2026-11-29 | **Inspector notification on job assignment** — when an inspector is assigned to a job, notify them (and keep staff bell notifications). | Stakeholder | Under review | *Proposed:* Inspectors have **no login** (CM-033), so primary channel = **email to `Inspector.email`** (job ref, title, dates, client, link for staff). Also create in-app `Notification` for department Coordinators/Managers. Needs SMTP/email config for live send. |
+| CM-046 | 2026-11-29 | **Invoice tracking for completed jobs:** mark Closed jobs as invoiced / not invoiced; Coordinators (any staff) can toggle; pipeline/table to see outstanding; **daily email** listing not-invoiced completed jobs. | Stakeholder | Under review | *Proposed:* Keep job status **Closed** (work done). Add `Job.invoicedAt` + `invoicedByEmail` (null = not invoiced). Jobs board: filter or column **To invoice** (Closed + not invoiced) + badge on Completed. Detail/list action **Mark invoiced** / undo. Daily cron/email table of not-invoiced Closed jobs per dept (or all). See effort log when implemented. |
 
 ---
 
@@ -84,4 +86,4 @@ Living register of change requests for **Inspector Resource Planning & Productiv
 
 ---
 
-*Last updated: 2026-11-26 (CM-044 effort log)*
+*Last updated: 2026-11-29 (CM-045/046 logged — notify + invoice tracking)*

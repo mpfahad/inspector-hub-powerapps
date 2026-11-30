@@ -2,26 +2,241 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Theme tokens — aligned with Asset Manager / Contracts App (cream / amber / stone) */
+:root,
+[data-theme='light'] {
+  --bg0: #f7f6ef;
+  --bg1: #f3f1e8;
+  --bg2: #ffffff;
+  --bg3: #efece3;
+  --surface: #ffffff;
+  --surface-solid: #ffffff;
+  --line: #fde68a;
+  --text: #334155;
+  --muted: #64748b;
+  --accent: #f59e0b;
+  --accent-strong: #d97706;
+  --accent2: #b45309;
+  --ok: #0f766e;
+  --warn: #d97706;
+  --danger: #dc2626;
+  --shadow: 0 10px 28px rgba(51, 65, 85, 0.08);
+  --table-head: #fafaf6;
+  --row-hover: rgba(245, 158, 11, 0.07);
+  --sidebar: rgba(255, 255, 255, 0.96);
+  --input: #ffffff;
+  --chip: #ffffff;
+  --btn-fg: #ffffff;
+  --cream: #f7f6ef;
+  --navy: #334155;
+  --teal: #f59e0b;
+  --applus: #ff6900;
+  --steel: #a8a29e;
+  --parchment: #f7f5ec;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg0: #1c1917;
+  --bg1: #292524;
+  --bg2: #44403c;
+  --bg3: #57534e;
+  --surface: rgba(41, 37, 36, 0.94);
+  --surface-solid: #292524;
+  --line: #78350f;
+  --text: #f5f5f4;
+  --muted: #a8a29e;
+  --accent: #f59e0b;
+  --accent-strong: #fbbf24;
+  --accent2: #fdba74;
+  --ok: #2dd4bf;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  --table-head: #1c1917;
+  --row-hover: rgba(245, 158, 11, 0.1);
+  --sidebar: rgba(28, 25, 23, 0.96);
+  --input: #292524;
+  --chip: #292524;
+  --btn-fg: #1c1917;
+  --cream: #1c1917;
+  --navy: #f5f5f4;
+  --teal: #f59e0b;
+  --applus: #ff6900;
+  --steel: #a8a29e;
+  --parchment: #292524;
+  color-scheme: dark;
+}
+
 body {
-  @apply bg-cream text-slate-800 antialiased;
+  background-color: var(--bg0);
+  color: var(--text);
+  @apply antialiased;
 }
 
 .card {
-  @apply bg-white rounded-xl border border-amber-200 shadow-sm;
+  background-color: var(--surface-solid);
+  border: 1px solid var(--line);
+  @apply rounded-xl shadow-sm;
 }
 
 .btn-primary {
-  @apply inline-flex items-center justify-center rounded-md bg-teal px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white hover:bg-applus disabled:opacity-50;
+  @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-xs font-semibold uppercase tracking-widest disabled:opacity-50;
+  background-color: var(--accent);
+  color: var(--btn-fg);
+}
+.btn-primary:hover {
+  background-color: var(--applus);
+  color: #ffffff;
 }
 
 .btn-secondary {
-  @apply inline-flex items-center justify-center rounded-md border border-amber-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-amber-800 hover:bg-amber-50;
+  @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-xs font-semibold uppercase tracking-widest;
+  border: 1px solid var(--line);
+  background-color: var(--surface-solid);
+  color: var(--accent2);
+}
+.btn-secondary:hover {
+  background-color: color-mix(in srgb, var(--accent) 12%, var(--surface-solid));
 }
 
 .input {
-  @apply w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400;
+  @apply w-full rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1;
+  border: 1px solid color-mix(in srgb, var(--muted) 35%, var(--line));
+  background-color: var(--input);
+  color: var(--text);
+}
+.input:focus {
+  border-color: var(--accent);
+  --tw-ring-color: var(--accent);
 }
 
 .badge {
   @apply inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}
+
+/* Light / Dark pill — same pattern as Asset Manager */
+.theme-toggle {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg3);
+}
+
+.theme-toggle button {
+  flex: 1;
+  border: none;
+  border-radius: 999px;
+  padding: 0.45rem 0.65rem;
+  background: transparent;
+  color: var(--muted);
+  font: 700 0.72rem system-ui, -apple-system, 'Segoe UI', sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.theme-toggle button.active {
+  background: var(--surface-solid);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(51, 65, 85, 0.12);
+}
+
+[data-theme='dark'] .theme-toggle button.active {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/*
+ * Remap common Tailwind utilities under dark theme so existing pages
+ * pick up Asset Manager stone/amber dark surfaces without rewriting every class.
+ */
+[data-theme='dark'] .bg-white,
+[data-theme='dark'] .bg-cream,
+[data-theme='dark'] .bg-parchment {
+  background-color: var(--surface-solid) !important;
+}
+[data-theme='dark'] .bg-cream {
+  background-color: var(--bg0) !important;
+}
+[data-theme='dark'] .bg-slate-50,
+[data-theme='dark'] .bg-slate-100,
+[data-theme='dark'] .bg-gray-50,
+[data-theme='dark'] .bg-gray-100,
+[data-theme='dark'] .bg-stone-50,
+[data-theme='dark'] .bg-stone-100,
+[data-theme='dark'] .bg-amber-50,
+[data-theme='dark'] .bg-amber-50\/60,
+[data-theme='dark'] .bg-amber-50\/70,
+[data-theme='dark'] .hover\:bg-amber-50:hover,
+[data-theme='dark'] .hover\:bg-amber-50\/60:hover,
+[data-theme='dark'] .hover\:bg-amber-50\/70:hover {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+[data-theme='dark'] .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+[data-theme='dark'] .bg-amber-500 {
+  background-color: #f59e0b !important;
+}
+[data-theme='dark'] .border-amber-200,
+[data-theme='dark'] .border-amber-300,
+[data-theme='dark'] .border-slate-200,
+[data-theme='dark'] .border-slate-100,
+[data-theme='dark'] .border-gray-200,
+[data-theme='dark'] .border-stone-200 {
+  border-color: var(--line) !important;
+}
+[data-theme='dark'] .text-navy,
+[data-theme='dark'] .text-slate-800,
+[data-theme='dark'] .text-slate-900,
+[data-theme='dark'] .text-slate-700,
+[data-theme='dark'] .text-gray-900,
+[data-theme='dark'] .text-gray-800 {
+  color: var(--text) !important;
+}
+[data-theme='dark'] .text-slate-600,
+[data-theme='dark'] .text-slate-500,
+[data-theme='dark'] .text-slate-400,
+[data-theme='dark'] .text-gray-600,
+[data-theme='dark'] .text-gray-500,
+[data-theme='dark'] .text-gray-400 {
+  color: var(--muted) !important;
+}
+[data-theme='dark'] .text-amber-800,
+[data-theme='dark'] .text-amber-900,
+[data-theme='dark'] .text-amber-700,
+[data-theme='dark'] .hover\:text-amber-900:hover {
+  color: var(--accent2) !important;
+}
+[data-theme='dark'] .text-amber-600,
+[data-theme='dark'] .text-amber-500 {
+  color: var(--accent-strong) !important;
+}
+[data-theme='dark'] .text-red-700,
+[data-theme='dark'] .text-red-600 {
+  color: var(--danger) !important;
+}
+[data-theme='dark'] .text-teal-700,
+[data-theme='dark'] .text-emerald-700,
+[data-theme='dark'] .text-green-700 {
+  color: var(--ok) !important;
+}
+[data-theme='dark'] .shadow-sm,
+[data-theme='dark'] .shadow,
+[data-theme='dark'] .shadow-md {
+  --tw-shadow-color: rgba(0, 0, 0, 0.35);
+}
+[data-theme='dark'] .divide-amber-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme='dark'] .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme='dark'] .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--line) !important;
+}
+[data-theme='dark'] .ring-amber-400,
+[data-theme='dark'] .focus\:ring-amber-400:focus {
+  --tw-ring-color: var(--accent);
+}
+[data-theme='dark'] .placeholder-slate-400::placeholder {
+  color: #78716c !important;
 }

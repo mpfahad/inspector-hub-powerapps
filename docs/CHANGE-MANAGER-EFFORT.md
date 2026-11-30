@@ -118,6 +118,7 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | ID | Date | Change (short) | Effort (h) | Minutes | Cost (QAR) | Basis |
 |----|------|----------------|------------|---------|------------|-------|
 | CM-047 | 2026-11-30 | Applus / Contracts theme | 1.50 | 90 | 75 | Actual |
+| CM-048 | 2026-11-30 | Dark theme (Asset Manager parity) | 0.75 | 45 | 38 | Actual |
 
 ---
 
@@ -127,8 +128,8 @@ When implemented, move to the register above with **Actual** hours and refresh t
 |--------|------:|----------------:|
 | Foundation (FOUND-001) | 100.00 | **5,000 QAR** |
 | CM-001 … CM-044 | 183.75 | **9,188 QAR** |
-| CM-047 (theme) | 1.50 | **75 QAR** |
-| **Grand total (est.)** | **285.25** | **14,263 QAR** |
+| CM-047 + CM-048 (theme) | 2.25 | **113 QAR** |
+| **Grand total (est.)** | **286.00** | **14,301 QAR** |
 
 ### Rounded management summary
 
@@ -137,7 +138,7 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | **~ Development hours so far** | **≈ 280–290 h** |
 | **Hourly rate** | **50 QAR** |
 | **Estimated spend** | **≈ 14,000–14,500 QAR** |
-| **Of which numbered CMs only** | **≈ 9,200 QAR** |
+| **Of which numbered CMs only** | **≈ 9,300 QAR** |
 | **Of which pre-CM foundation** | **≈ 5,000 QAR** |
 
 > These are **engineering estimates**, not timesheet-certified hours. Calendar span was longer (Jun–Nov 2026) because of gaps between UAT waves. Going forward, **Actual** rows will make the total more precise.
@@ -156,4 +157,4 @@ Then refresh **Running totals**.
 
 ---
 
-*Last updated: 2026-11-30 (CM-047 Applus theme)*
+*Last updated: 2026-11-30 (CM-048 dark theme)*

@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { api, type Department } from '../../lib/api';
 import { rememberDeptCode } from '../../context/DepartmentContext';
 import { NotificationBell } from './NotificationBell';
+import { ThemeToggle } from './ThemeToggle';
 
 const deptChildLinks = [
   { suffix: '', label: 'Dashboard' },
@@ -194,6 +195,7 @@ export function AppShell() {
         </nav>
 
         <div className="mt-4 pt-4 border-t border-amber-200 flex flex-col gap-2">
+          <ThemeToggle />
           {isStaff && (
             <NavLink
               to="/settings"

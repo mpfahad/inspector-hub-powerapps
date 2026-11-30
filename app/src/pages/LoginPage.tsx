@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { ThemeToggle } from '../components/layout/ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { API_OFFLINE_MESSAGE, checkApiHealth } from '../lib/api';
 
@@ -39,7 +40,10 @@ export function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-cream px-4 text-slate-800">
+    <main className="relative grid min-h-screen place-items-center bg-cream px-4 text-slate-800">
+      <div className="absolute right-4 top-4 w-40">
+        <ThemeToggle />
+      </div>
       <form onSubmit={submit} className="w-full max-w-md rounded-xl border border-amber-200 bg-white p-8 space-y-4">
         <p className="text-xs uppercase tracking-[0.3em] text-amber-500">Applus Velosi · Inspection Hub</p>
         <h1 className="font-display text-3xl text-slate-700">

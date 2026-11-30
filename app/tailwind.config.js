@@ -1,19 +1,19 @@
 /** @type {import('tailwindcss').Config} */
-/** Applus / Contracts App aligned palette */
+/** Applus / Contracts / Asset Manager aligned palette (CSS vars for light+dark) */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        /** Headings / strong text (Contracts slate-700) */
-        navy: '#334155',
+        /** Headings / strong text — flips in dark theme */
+        navy: 'var(--navy)',
         /** Muted warm steel for gradients */
-        steel: '#a8a29e',
-        /** Applus accent — matches Contracts amber-500 CTAs; brand blaze ≈ #FF6900 */
-        teal: '#f59e0b',
-        applus: '#FF6900',
-        cream: '#f7f6ef',
-        parchment: '#f7f5ec',
+        steel: 'var(--steel)',
+        /** Applus accent — amber-500 CTAs */
+        teal: 'var(--teal)',
+        applus: 'var(--applus)',
+        cream: 'var(--cream)',
+        parchment: 'var(--parchment)',
       },
       fontFamily: {
         display: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],

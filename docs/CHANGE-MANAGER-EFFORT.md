@@ -113,6 +113,12 @@ Work that created the local UAT stack (Express / Prisma / React, core jobs/plann
 
 When implemented, move to the register above with **Actual** hours and refresh totals.
 
+### Completed since last totals refresh
+
+| ID | Date | Change (short) | Effort (h) | Minutes | Cost (QAR) | Basis |
+|----|------|----------------|------------|---------|------------|-------|
+| CM-047 | 2026-11-30 | Applus / Contracts theme | 1.50 | 90 | 75 | Actual |
+
 ---
 
 ## Running totals
@@ -121,7 +127,8 @@ When implemented, move to the register above with **Actual** hours and refresh t
 |--------|------:|----------------:|
 | Foundation (FOUND-001) | 100.00 | **5,000 QAR** |
 | CM-001 … CM-044 | 183.75 | **9,188 QAR** |
-| **Grand total (est.)** | **283.75** | **14,188 QAR** |
+| CM-047 (theme) | 1.50 | **75 QAR** |
+| **Grand total (est.)** | **285.25** | **14,263 QAR** |
 
 ### Rounded management summary
 
@@ -149,4 +156,4 @@ Then refresh **Running totals**.
 
 ---
 
-*Last updated: 2026-11-29 (CM-045/046 planned)*
+*Last updated: 2026-11-30 (CM-047 Applus theme)*

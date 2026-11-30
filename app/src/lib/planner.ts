@@ -20,8 +20,8 @@ export function isHalfDayBooked(hours: number) {
 }
 
 export const KIND_STYLES: Record<PlannerAllocation['kind'], string> = {
-  job: 'bg-gradient-to-r from-navy to-steel text-white border-navy/30',
-  training: 'bg-steel/20 text-navy border-steel/40',
+  job: 'bg-gradient-to-r from-amber-600 to-applus text-white border-amber-700/30',
+  training: 'bg-stone-200 text-slate-700 border-stone-300',
   leave: 'bg-amber-100 text-amber-900 border-amber-300',
 };
 

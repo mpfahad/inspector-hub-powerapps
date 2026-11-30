@@ -26,7 +26,8 @@ function DepartmentHomeCards() {
   return (
     <div className="max-w-[1200px] mx-auto space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-teal mb-1">
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-amber-500 mb-1">
+          Applus Velosi ·{' '}
           {new Date().toLocaleDateString(undefined, {
             weekday: 'long',
             month: 'long',
@@ -34,7 +35,9 @@ function DepartmentHomeCards() {
             year: 'numeric',
           })}
         </p>
-        <h1 className="text-2xl font-bold text-navy">Inspection Hub</h1>
+        <h1 className="font-display text-3xl text-slate-700">
+          Inspection <span className="text-amber-600">Hub</span>
+        </h1>
         <p className="text-sm text-slate-500 mt-1">
           Choose a department to open its dashboard and workspace.
         </p>
@@ -49,10 +52,10 @@ function DepartmentHomeCards() {
               key={d.id}
               to={`/d/${d.code}`}
               onClick={() => rememberDeptCode(d.code)}
-              className="card p-5 hover:shadow-md hover:border-teal/40 transition-all block"
+              className="card p-5 hover:shadow-md hover:border-amber-400 transition-all block"
             >
               <div className="flex items-start gap-3 mb-4">
-                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-navy to-steel flex items-center justify-center text-white font-bold text-sm">
+                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-500 to-applus flex items-center justify-center text-white font-bold text-sm">
                   {d.code.slice(0, 2)}
                 </div>
                 <div className="min-w-0">

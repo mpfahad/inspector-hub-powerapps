@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { lastDeptCode } from './context/DepartmentContext';
 import { AppShell } from './components/layout/AppShell';
@@ -33,7 +33,12 @@ function StaffOnly({ children }: { children: React.ReactNode }) {
 
 /** Redirect legacy global staff URLs into the last (or default) department. */
 function LegacyDeptRedirect({ suffix }: { suffix: string }) {
-  const code = lastDeptCode() || 'LIFT';
+  const [params] = useSearchParams();
+  const hint = params.get('dept')?.trim();
+  /** Prefer ?dept=CODE when present (legacy links); otherwise last workspace. */
+  const fromQuery =
+    hint && /^[A-Za-z0-9_-]{2,16}$/.test(hint) && !/\s/.test(hint) ? hint.toUpperCase() : null;
+  const code = fromQuery || lastDeptCode() || 'LIFT';
   return <Navigate to={`/d/${code}/${suffix}`} replace />;
 }
 

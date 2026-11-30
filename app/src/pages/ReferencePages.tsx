@@ -1,11 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, type Client, type Department, type Inspector, type InspectorCert, type Job } from '../lib/api';
 import { formatMoney } from '../lib/money';
 import { useAuth } from '../context/AuthContext';
-import { useOptionalDepartment } from '../context/DepartmentContext';
+import { rememberDeptCode, useOptionalDepartment } from '../context/DepartmentContext';
 import { openAssignments } from '../lib/jobs';
 import { parseDelimitedRows, rowsSkipHeader } from '../lib/csv';
+
+/** Seed placeholder — not a real operating department. */
+function isPlaceholderDept(d: Pick<Department, 'code' | 'name'>) {
+  const code = d.code.toUpperCase();
+  return code === 'HOLD' || d.name.trim().toLowerCase() === 'unassigned';
+}
+
+function matchesDeptFilter(
+  dept: Pick<Department, 'code' | 'name'> | null | undefined,
+  filter: string
+) {
+  if (!filter || !dept) return !filter;
+  return dept.name === filter || dept.code === filter || dept.code.toUpperCase() === filter.toUpperCase();
+}
 
 function certBadgeClass(status: string) {
   if (status === 'Valid') return 'bg-teal/10 text-teal';
@@ -71,16 +85,16 @@ function matchesInspectorSearch(i: Inspector, q: string) {
 export function InspectorsPage() {
   const { user } = useAuth();
   const isAdminUser = user?.role === 'Admin';
+  const navigate = useNavigate();
   const deptCtx = useOptionalDepartment();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const urlDept = searchParams.get('dept')?.trim() || '';
-  const contextDept = deptCtx?.department?.name || deptCtx?.department?.code || '';
+  /** When under /d/:code, filter is the route department — never fight the tab with a second source of truth. */
+  const workspaceDept = deptCtx?.department ?? null;
+  const deptFilter = workspaceDept?.name ?? workspaceDept?.code ?? '';
 
   const [items, setItems] = useState<Inspector[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loanJobs, setLoanJobs] = useState<Job[]>([]);
   const [search, setSearch] = useState('');
-  const [deptFilter, setDeptFilter] = useState(contextDept || urlDept);
   const [statusFilter, setStatusFilter] = useState('');
   const [qeFilter, setQeFilter] = useState<'all' | 'yes' | 'no'>('all');
   const [form, setForm] = useState(emptyEmployeeForm);
@@ -90,6 +104,11 @@ export function InspectorsPage() {
   const [bulkResult, setBulkResult] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const operatingDepartments = useMemo(
+    () => departments.filter((d) => !isPlaceholderDept(d)),
+    [departments]
+  );
 
   const load = () => api.inspectors().then(setItems).catch(() => setItems([]));
   useEffect(() => {
@@ -101,34 +120,27 @@ export function InspectorsPage() {
   }, []);
 
   useEffect(() => {
-    if (contextDept) setDeptFilter(contextDept);
-    else setDeptFilter(urlDept);
-  }, [contextDept, urlDept]);
-
-  useEffect(() => {
     if (!departments.length) return;
     const preferred =
-      deptCtx?.department ??
-      departments.find((d) => d.name === deptFilter || d.code === deptFilter) ??
+      workspaceDept ??
+      departments.find((d) => matchesDeptFilter(d, deptFilter)) ??
       departments.find((d) => d.code === 'RIGS') ??
+      operatingDepartments[0] ??
       departments[0];
     setForm((f) => ({ ...f, departmentId: String(preferred.id) }));
-  }, [departments, deptFilter, deptCtx?.department]);
+  }, [departments, deptFilter, workspaceDept, operatingDepartments]);
 
-  const setDepartmentFilter = (value: string) => {
-    setDeptFilter(value);
-    const next = new URLSearchParams(searchParams);
-    if (value) next.set('dept', value);
-    else next.delete('dept');
-    setSearchParams(next, { replace: true });
+  /** Switch department by changing the workspace route (updates sidebar + list together). */
+  const goToDepartment = (dept: Department) => {
+    if (workspaceDept && dept.id === workspaceDept.id) return;
+    rememberDeptCode(dept.code);
+    navigate(`/d/${dept.code}/inspectors`);
   };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((i) => {
-      if (deptFilter && i.department.name !== deptFilter && i.department.code !== deptFilter) {
-        return false;
-      }
+      if (deptFilter && !matchesDeptFilter(i.department, deptFilter)) return false;
       if (statusFilter && i.status !== statusFilter) return false;
       if (qeFilter === 'yes' && !i.qeApproved) return false;
       if (qeFilter === 'no' && i.qeApproved) return false;
@@ -167,13 +179,7 @@ export function InspectorsPage() {
     for (const job of loanJobs) {
       for (const a of openAssignments(job)) {
         if (a.inspector.department?.id === job.department.id) continue;
-        if (
-          deptFilter &&
-          a.inspector.department?.name !== deptFilter &&
-          a.inspector.department?.code !== deptFilter
-        ) {
-          continue;
-        }
+        if (deptFilter && !matchesDeptFilter(a.inspector.department, deptFilter)) continue;
         map.set(a.inspector.id, { jobRef: job.ref, jobDept: job.department.name });
       }
     }
@@ -186,12 +192,10 @@ export function InspectorsPage() {
     const out: { inspector: Inspector; jobRef: string }[] = [];
     const seen = new Set<string>();
     for (const job of loanJobs) {
-      if (job.department.name !== deptFilter && job.department.code !== deptFilter) continue;
+      if (!matchesDeptFilter(job.department, deptFilter)) continue;
       for (const a of openAssignments(job)) {
         if (!a?.inspector?.department) continue;
-        if (a.inspector.department.name === deptFilter || a.inspector.department.code === deptFilter) {
-          continue;
-        }
+        if (matchesDeptFilter(a.inspector.department, deptFilter)) continue;
         const key = `${a.inspector.id}-${job.ref}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -232,19 +236,20 @@ export function InspectorsPage() {
     return counts;
   }, [items]);
 
-  const filtersActive = Boolean(search.trim() || deptFilter || statusFilter || qeFilter !== 'all');
+  const filtersActive = Boolean(search.trim() || statusFilter || qeFilter !== 'all');
 
   const clearFilters = () => {
     setSearch('');
     setStatusFilter('');
     setQeFilter('all');
-    setDepartmentFilter('');
   };
 
   const resetForm = () => {
     const preferred =
-      departments.find((d) => d.name === deptFilter || d.code === deptFilter) ??
+      workspaceDept ??
+      departments.find((d) => matchesDeptFilter(d, deptFilter)) ??
       departments.find((d) => d.code === 'RIGS') ??
+      operatingDepartments[0] ??
       departments[0];
     setForm({
       ...emptyEmployeeForm,
@@ -327,11 +332,17 @@ export function InspectorsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-navy">Inspectors</h1>
+          <h1 className="text-2xl font-bold text-navy">
+            Inspectors{workspaceDept ? ` · ${workspaceDept.name}` : ''}
+          </h1>
           <p className="text-sm text-slate-500 mt-1">
-            {filtered.length === items.length
-              ? `${items.length} employees across ${grouped.length || departments.length} departments.`
-              : `${filtered.length} of ${items.length} employees match filters.`}
+            {workspaceDept
+              ? `${filtered.length} employee${filtered.length === 1 ? '' : 's'} in ${workspaceDept.name}${
+                  filtersActive ? ' (filtered)' : ''
+                }.`
+              : filtersActive
+                ? `${filtered.length} of ${items.length} employees match filters.`
+                : `${items.length} employees across ${grouped.length || operatingDepartments.length} departments.`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
@@ -393,31 +404,22 @@ export function InspectorsPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={`px-3 py-1.5 text-sm rounded-lg border ${
-            !deptFilter
-              ? 'bg-navy text-white border-navy'
-              : 'bg-white text-slate-600 border-slate-200 hover:border-teal'
-          }`}
-          onClick={() => setDepartmentFilter('')}
-        >
-          All ({items.length})
-        </button>
-        {departments.map((d) => {
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Department">
+        {operatingDepartments.map((d) => {
           const count = deptCounts.get(d.name) ?? 0;
-          const active = deptFilter === d.name || deptFilter === d.code;
+          const active = workspaceDept?.id === d.id || matchesDeptFilter(d, deptFilter);
           return (
             <button
               key={d.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               className={`px-3 py-1.5 text-sm rounded-lg border ${
                 active
-                  ? 'bg-navy text-white border-navy'
-                  : 'bg-white text-slate-600 border-slate-200 hover:border-teal'
+                  ? 'bg-amber-500 text-white border-amber-500'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-amber-400'
               }`}
-              onClick={() => setDepartmentFilter(active ? '' : d.name)}
+              onClick={() => goToDepartment(d)}
             >
               {d.name} ({count})
             </button>
@@ -435,23 +437,6 @@ export function InspectorsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-        </div>
-        <div className="w-full sm:w-44">
-          <label className="text-xs text-slate-500">Department</label>
-          <select
-            className="input mt-1"
-            value={
-              departments.find((d) => d.name === deptFilter || d.code === deptFilter)?.name ?? ''
-            }
-            onChange={(e) => setDepartmentFilter(e.target.value)}
-          >
-            <option value="">All departments</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.name}>
-                {d.name}
-              </option>
-            ))}
-          </select>
         </div>
         <div className="w-full sm:w-40">
           <label className="text-xs text-slate-500">Status</label>
@@ -518,7 +503,7 @@ export function InspectorsPage() {
                 required
               >
                 <option value="">Select…</option>
-                {departments.map((d) => (
+                {operatingDepartments.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
                   </option>
@@ -535,7 +520,7 @@ export function InspectorsPage() {
               />
             </div>
             <div>
-              <label className="text-xs text-slate-500">Email (optional login)</label>
+              <label className="text-xs text-slate-500">Email (notify / contact)</label>
               <input
                 className="input mt-1"
                 type="email"

@@ -75,7 +75,7 @@ export function DepartmentsPage() {
             </div>
 
             <Link
-              to={`/inspectors?dept=${encodeURIComponent(d.name)}`}
+              to={`/d/${d.code}/inspectors`}
               className="btn-secondary w-full text-center block text-sm"
             >
               View inspectors →

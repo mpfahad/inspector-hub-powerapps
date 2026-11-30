@@ -13,8 +13,8 @@ function DeptBanner() {
       <span className="text-slate-300">/</span>
       <span className="font-semibold text-navy">{department.name}</span>
       <span className="badge bg-slate-100 text-slate-600">{department.code}</span>
-      <Link to={deptPath('jobs')} className="text-xs text-teal hover:underline ml-auto">
-        Dept home
+      <Link to={deptPath()} className="text-xs text-amber-700 hover:underline ml-auto">
+        Dept dashboard
       </Link>
     </div>
   );

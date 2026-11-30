@@ -12,7 +12,8 @@ export const BAND_STYLES: Record<
   partial: { dot: 'bg-teal', cell: 'bg-teal/5', label: 'Available' },
   heavy: { dot: 'bg-orange-500', cell: 'bg-orange-50', label: 'Heavy utilization' },
   full: { dot: 'bg-red-500', cell: 'bg-red-50', label: 'Fully allocated' },
-  off: { dot: 'bg-slate-400', cell: 'bg-slate-100', label: 'Leave / Training' },
+  /** Leave/training — use planner-weekend tone in dark via shared slate remap */
+  off: { dot: 'bg-slate-400', cell: 'bg-slate-100/80', label: 'Leave / Training' },
 };
 
 export function isHalfDayBooked(hours: number) {

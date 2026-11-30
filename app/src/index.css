@@ -169,13 +169,32 @@ body {
 [data-theme='dark'] .bg-amber-50,
 [data-theme='dark'] .bg-amber-50\/60,
 [data-theme='dark'] .bg-amber-50\/70,
+[data-theme='dark'] .bg-slate-50\/50,
+[data-theme='dark'] .bg-slate-50\/60,
+[data-theme='dark'] .bg-slate-100\/80,
+[data-theme='dark'] .hover\:bg-slate-50:hover,
+[data-theme='dark'] .hover\:bg-slate-50\/50:hover,
 [data-theme='dark'] .hover\:bg-amber-50:hover,
 [data-theme='dark'] .hover\:bg-amber-50\/60:hover,
 [data-theme='dark'] .hover\:bg-amber-50\/70:hover {
-  background-color: rgba(245, 158, 11, 0.12) !important;
+  background-color: rgba(245, 158, 11, 0.1) !important;
 }
 [data-theme='dark'] .bg-amber-100 {
   background-color: rgba(245, 158, 11, 0.18) !important;
+}
+[data-theme='dark'] .bg-orange-50 {
+  background-color: rgba(249, 115, 22, 0.14) !important;
+}
+[data-theme='dark'] .bg-red-50,
+[data-theme='dark'] .bg-red-100 {
+  background-color: rgba(248, 113, 113, 0.14) !important;
+}
+[data-theme='dark'] .bg-teal\/5,
+[data-theme='dark'] .bg-teal\/10 {
+  background-color: rgba(245, 158, 11, 0.08) !important;
+}
+[data-theme='dark'] .bg-stone-200 {
+  background-color: #44403c !important;
 }
 [data-theme='dark'] .bg-amber-500 {
   background-color: #f59e0b !important;
@@ -239,4 +258,20 @@ body {
 }
 [data-theme='dark'] .placeholder-slate-400::placeholder {
   color: #78716c !important;
+}
+
+/* Planner weekend columns — muted in both themes (avoid bright slate leftovers) */
+.planner-weekend {
+  background-color: color-mix(in srgb, var(--muted) 10%, transparent);
+}
+[data-theme='dark'] .planner-weekend {
+  background-color: rgba(68, 64, 60, 0.45) !important;
+}
+
+.settings-panel {
+  background-color: color-mix(in srgb, var(--bg3) 70%, var(--surface-solid));
+  border-color: var(--line);
+}
+[data-theme='dark'] .settings-panel {
+  background-color: rgba(41, 37, 36, 0.92);
 }

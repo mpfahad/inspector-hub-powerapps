@@ -106,7 +106,7 @@ function TimelineGrid({ data, deptPath }: { data: PlannerData; deptPath: (suffix
     <div className="card overflow-hidden">
       <div className="overflow-x-auto">
         <div className="min-w-[1100px]">
-          <div className="grid grid-cols-[240px_1fr] border-b border-slate-200 bg-slate-50 sticky top-0 z-10">
+          <div className="grid grid-cols-[240px_1fr] border-b border-slate-200 sticky top-0 z-10" style={{ background: 'var(--table-head)' }}>
             <div className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 border-r border-slate-200">
               Inspector
             </div>
@@ -114,7 +114,7 @@ function TimelineGrid({ data, deptPath }: { data: PlannerData; deptPath: (suffix
               {data.days.map((d) => (
                 <div
                   key={d}
-                  className={`px-1 py-3 text-center border-r border-slate-200 last:border-r-0 ${isWeekend(d) ? 'bg-slate-100/80' : ''}`}
+                  className={`px-1 py-3 text-center border-r border-slate-200 last:border-r-0 ${isWeekend(d) ? 'planner-weekend' : ''}`}
                 >
                   <div className="text-[10px] uppercase tracking-wider text-slate-500">
                     {new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}
@@ -162,7 +162,7 @@ function TimelineGrid({ data, deptPath }: { data: PlannerData; deptPath: (suffix
                         key={date}
                         title={`${date}: ${hours}h — ${BAND_STYLES[band].label}`}
                         className={`h-14 border-r border-slate-100 last:border-r-0 relative ${
-                          isWeekend(date) ? 'bg-slate-50/60' : ''
+                          isWeekend(date) ? 'planner-weekend' : ''
                         } ${BAND_STYLES[band].cell}`}
                       >
                         {hours > 0 && (

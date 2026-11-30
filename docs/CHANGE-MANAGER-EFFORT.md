@@ -120,6 +120,7 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | CM-047 | 2026-11-30 | Applus / Contracts theme | 1.50 | 90 | 75 | Actual |
 | CM-048 | 2026-11-30 | Dark theme (Asset Manager parity) | 0.75 | 45 | 38 | Actual |
 | CM-049 | 2026-11-30 | Inspectors dept-tab snap-back + UI audit | 0.75 | 45 | 38 | Actual |
+| CM-050 | 2026-11-30 | Dark theme planner weekends + Settings form | 0.50 | 30 | 25 | Actual |
 
 ---
 
@@ -129,8 +130,8 @@ When implemented, move to the register above with **Actual** hours and refresh t
 |--------|------:|----------------:|
 | Foundation (FOUND-001) | 100.00 | **5,000 QAR** |
 | CM-001 … CM-044 | 183.75 | **9,188 QAR** |
-| CM-047 … CM-049 | 3.00 | **150 QAR** |
-| **Grand total (est.)** | **286.75** | **14,338 QAR** |
+| CM-047 … CM-050 | 3.50 | **175 QAR** |
+| **Grand total (est.)** | **287.25** | **14,363 QAR** |
 
 ### Rounded management summary
 
@@ -158,4 +159,4 @@ Then refresh **Running totals**.
 
 ---
 
-*Last updated: 2026-11-30 (CM-049 inspectors tabs)*
+*Last updated: 2026-11-30 (CM-050 dark polish)*

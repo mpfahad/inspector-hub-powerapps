@@ -82,7 +82,8 @@ const emptyForm = (): FormState => ({
   email: '',
   role: 'Coordinator',
   password: '',
-  allDepartments: true,
+  /** Default off so Managers/Coordinators pick depts (All is explicit). */
+  allDepartments: false,
   departmentIds: [],
 });
 
@@ -210,6 +211,10 @@ export function SettingsPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.allDepartments && form.departmentIds.length === 0) {
+      setError('Select at least one department, or check All departments.');
+      return;
+    }
     setSaving(true);
     setError('');
     try {
@@ -519,7 +524,7 @@ export function SettingsPage() {
         </div>
 
         {showDeptForm && (
-          <form onSubmit={submitDept} className="p-4 border-b border-slate-100 space-y-3 bg-slate-50/50">
+          <form onSubmit={submitDept} className="settings-panel p-4 border-b border-slate-100 space-y-3">
             <h3 className="text-sm font-semibold text-navy">
               {editingDeptId ? 'Edit department' : 'Add department'}
             </h3>
@@ -703,7 +708,7 @@ export function SettingsPage() {
         </div>
 
         {showBulk && (
-          <div className="p-4 border-b border-slate-100 space-y-3 bg-slate-50/50">
+          <div className="settings-panel p-4 border-b border-slate-100 space-y-3">
             <h3 className="text-sm font-semibold text-navy">Bulk import</h3>
             <p className="text-xs text-slate-500">
               One row per user: <span className="font-mono">email, fullName, role, departmentCodes</span>.
@@ -736,7 +741,7 @@ export function SettingsPage() {
         )}
 
         {showForm && (
-          <form onSubmit={submit} className="p-4 border-b border-slate-100 space-y-3 bg-slate-50/50">
+          <form onSubmit={submit} className="settings-panel p-4 border-b border-slate-100 space-y-3">
             <h3 className="text-sm font-semibold text-navy">{editingId ? 'Edit user' : 'Add user'}</h3>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
@@ -792,32 +797,46 @@ export function SettingsPage() {
                 </div>
               </div>
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.allDepartments}
-                onChange={(e) => setForm({ ...form, allDepartments: e.target.checked })}
-              />
-              All departments
-            </label>
-            {!form.allDepartments && (
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.allDepartments}
+                  onChange={(e) => setForm({ ...form, allDepartments: e.target.checked })}
+                />
+                All departments
+              </label>
+              <p className="text-[11px] text-slate-500">
+                {form.allDepartments
+                  ? 'This user can open every department. Uncheck to limit access.'
+                  : 'Select one or more departments (required unless All is checked).'}
+              </p>
               <div className="flex flex-wrap gap-2">
-                {assignableDepartments.map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    className={`badge px-3 py-1.5 ${
-                      form.departmentIds.includes(d.id)
-                        ? 'bg-teal/20 text-teal'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}
-                    onClick={() => toggleDept(d.id)}
-                  >
-                    {d.name}
-                  </button>
-                ))}
+                {assignableDepartments.map((d) => {
+                  const selected = form.allDepartments || form.departmentIds.includes(d.id);
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      disabled={form.allDepartments}
+                      title={
+                        form.allDepartments
+                          ? 'Uncheck All departments to pick individually'
+                          : undefined
+                      }
+                      className={`badge px-3 py-1.5 border ${
+                        selected
+                          ? 'bg-amber-500/20 text-amber-800 border-amber-400/50'
+                          : 'bg-transparent text-slate-600 border-slate-200 hover:border-amber-400'
+                      } ${form.allDepartments ? 'opacity-70 cursor-not-allowed' : ''}`}
+                      onClick={() => toggleDept(d.id)}
+                    >
+                      {d.name}
+                    </button>
+                  );
+                })}
               </div>
-            )}
+            </div>
             <div className="flex gap-2">
               <button type="submit" className="btn-primary text-sm" disabled={saving}>
                 {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create user'}

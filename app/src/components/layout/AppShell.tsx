@@ -193,9 +193,18 @@ export function AppShell() {
           )}
         </nav>
 
-        <div className="mt-4 pt-4 border-t border-amber-200 space-y-1">
+        <div className="mt-4 pt-4 border-t border-amber-200 flex flex-col gap-2">
           {isStaff && (
-            <NavLink to="/settings" className={navClass}>
+            <NavLink
+              to="/settings"
+              className={({ isActive }) =>
+                `w-full rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-widest text-center ${
+                  isActive
+                    ? 'bg-amber-50 text-amber-900 border border-amber-300'
+                    : 'text-slate-600 hover:bg-amber-50/70 hover:text-amber-900'
+                }`
+              }
+            >
               Settings
             </NavLink>
           )}

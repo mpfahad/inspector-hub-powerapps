@@ -109,8 +109,8 @@ Work that created the local UAT stack (Express / Prisma / React, core jobs/plann
 | ID | Status | Change (short) | Planned (h) | Planned cost @ 50 | Notes |
 |----|--------|----------------|------------:|------------------:|-------|
 | CM-045 | Under review | Inspector notify on assign (email + staff bell) | 4–6 | 200–300 | Needs SMTP; inspectors have no login |
-| CM-046 | Superseded | (was) Job invoiced flag + daily email | — | — | Replaced by CM-051 timesheet-ref invoicing |
-| CM-051 | Under review | Timesheets & Invoicing hub (DOCX, dual type, status upload) | 23–33 | 1,150–1,650 | Decisions locked; **blocked on sample DOCX + status sheet** |
+| CM-046 | Under review (merged) | Job invoice flag + daily email (via CM-051) | (in CM-051) | (in CM-051) | Auto-derived from timesheet statuses; email kept |
+| CM-051 | Under review | Timesheets & Invoicing hub + auto job flag + email | 26–37 | 1,300–1,850 | **Blocked on sample DOCX + status sheet** |
 
 When implemented, move to the register above with **Actual** hours and refresh totals.
 

@@ -320,7 +320,16 @@ export function JobDetailPage() {
             </dd>
           </div>
           <div className="col-span-2">
-            <dt className="text-slate-500">Team</dt>
+            <dt className="text-slate-500 flex flex-wrap items-center gap-2">
+              <span>Team</span>
+              {canAssign && team.length > 0 && (
+                <EmailInspectorButton
+                  job={job}
+                  inspectors={team.map((a) => a.inspector)}
+                  compact={false}
+                />
+              )}
+            </dt>
             <dd className="mt-1">
               {team.length === 0 ? (
                 <span className="text-slate-500">Unassigned</span>
@@ -352,9 +361,6 @@ export function JobDetailPage() {
                               Borrowed from {a.inspector.department.name}
                             </span>
                           )}
-                        {canAssign && (
-                          <EmailInspectorButton job={job} inspector={a.inspector} compact={false} />
-                        )}
                       </li>
                     );
                   })}

@@ -1,9 +1,14 @@
 import type { Job } from '../../lib/api';
-import { buildAssignMailto } from '../../lib/assignEmail';
+import {
+  assigneesMissingEmail,
+  buildAssignMailto,
+  type MailInspector,
+} from '../../lib/assignEmail';
 
 type Props = {
   job: Job;
-  inspector: { name: string; email?: string | null; employeeNo?: string };
+  /** One or more open assignees — always one envelope; To gets every email on file. */
+  inspectors: MailInspector | MailInspector[];
   className?: string;
   /** Compact icon-only control for cards */
   compact?: boolean;
@@ -27,19 +32,27 @@ function EnvelopeIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
   );
 }
 
-/** Opens Outlook / default mail client with job details and inspector email pre-filled. */
-export function EmailInspectorButton({ job, inspector, className = '', compact = true }: Props) {
-  const href = buildAssignMailto(job, inspector);
-  const hasEmail = Boolean(inspector.email?.trim());
+/** Opens Outlook with all team emails in To and job details pre-filled. */
+export function EmailInspectorButton({ job, inspectors, className = '', compact = true }: Props) {
+  const list = Array.isArray(inspectors) ? inspectors : [inspectors];
+  const href = buildAssignMailto(job, list);
+  const missing = assigneesMissingEmail(list);
+  const withEmail = list.length - missing.length;
 
-  if (!hasEmail || !href) {
+  if (!href || withEmail === 0) {
+    const tip =
+      list.length === 0
+        ? 'No assignees'
+        : list.length === 1
+          ? `${list[0].name} has no email on file`
+          : 'No team emails on file';
     return (
       <span
         className={`inline-flex items-center justify-center rounded-md border border-slate-200 text-slate-400 opacity-60 ${
           compact ? 'h-7 w-7' : 'gap-1.5 px-2.5 py-1.5 text-xs'
         } ${className}`}
-        title={`${inspector.name} has no email on file`}
-        aria-label={`${inspector.name} has no email on file`}
+        title={tip}
+        aria-label={tip}
       >
         <EnvelopeIcon />
         {!compact && <span>No email</span>}
@@ -47,20 +60,27 @@ export function EmailInspectorButton({ job, inspector, className = '', compact =
     );
   }
 
+  const title =
+    list.length === 1
+      ? `Email ${list[0].name} in Outlook`
+      : missing.length > 0
+        ? `Email team in Outlook (${withEmail} of ${list.length} have email; ${missing.map((m) => m.name).join(', ')} missing)`
+        : `Email all ${list.length} team members in Outlook`;
+
   return (
     <a
       href={href}
       className={`inline-flex items-center justify-center rounded-md border border-amber-200 bg-white text-amber-800 hover:bg-amber-50 hover:border-amber-400 ${
         compact ? 'h-7 w-7' : 'gap-1.5 px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide'
       } ${className}`}
-      title={`Email ${inspector.name} in Outlook`}
-      aria-label={`Email ${inspector.name} about ${job.ref}`}
+      title={title}
+      aria-label={`Email assignees about ${job.ref}`}
       onClick={(e) => {
         e.stopPropagation();
       }}
     >
       <EnvelopeIcon />
-      {!compact && <span>Email</span>}
+      {!compact && <span>{list.length > 1 ? 'Email team' : 'Email'}</span>}
     </a>
   );
 }

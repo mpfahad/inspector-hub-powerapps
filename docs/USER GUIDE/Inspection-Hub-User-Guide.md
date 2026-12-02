@@ -93,7 +93,7 @@ On **Jobs**, the page order is:
 
 - **Edit** — title, dates, hours, location, scope, **Price (QAR)** (while Draft / Proposed / Active).  
 - **Assign / reassign** — rates prefill from the job type.  
-- **Email inspector** — after assign, click the **envelope** icon on the job card or job detail. Outlook opens with their email, job ref, and details already filled — you only click **Send**. (Needs the inspector’s email on their profile.)  
+- **Email team** — after assign, click the **envelope** icon on the job card or job detail. Outlook opens with **all** assignees in **To** (plus job ref and details) — you only click **Send**. Inspectors without an email on file are skipped (tooltip says who).  
 - **Activity logs** — created automatically for the assignment window; you can still edit.  
 - **Mark complete** — confirm **Price**. Employee CTC is **not** shown here (Admin only, elsewhere).  
 - Assign → job is **Active** (no “accept” step for the inspector).  

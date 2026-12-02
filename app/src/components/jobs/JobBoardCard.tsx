@@ -83,9 +83,9 @@ export function JobBoardCard({ job, onAssign, onReassign }: CardProps) {
 
       {team.length > 0 || (unassigned && onAssign) || (canManageTeam && onReassign) ? (
         <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
-          {team.map((a) => (
-            <EmailInspectorButton key={a.id} job={job} inspector={a.inspector} />
-          ))}
+          {team.length > 0 && (
+            <EmailInspectorButton job={job} inspectors={team.map((a) => a.inspector)} />
+          )}
           {unassigned && onAssign && (
             <button
               type="button"
@@ -149,9 +149,9 @@ export function JobListRow({ job }: { job: Job }) {
         {statusLabel(job.status)}
       </span>
       <div className="flex items-center gap-1 justify-end">
-        {team.map((a) => (
-          <EmailInspectorButton key={a.id} job={job} inspector={a.inspector} />
-        ))}
+        {team.length > 0 && (
+          <EmailInspectorButton job={job} inspectors={team.map((a) => a.inspector)} />
+        )}
       </div>
     </div>
   );

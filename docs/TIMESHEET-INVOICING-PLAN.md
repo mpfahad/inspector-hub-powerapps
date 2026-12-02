@@ -31,7 +31,7 @@
    - **Timesheets** — generate, preview, history, download.
    - **Invoicing** — status table keyed by timesheet ref; CSV/XLSX status upload.
 3. Remove timesheet block from Jobs page (Jobs stays board → map only). Keep a small link “Open timesheets” if useful.
-4. Dept-scoped: live under `/d/:deptCode/timesheets` (and `/…/invoicing` or tab query). Shared module, filtered by active department ACL.
+4. **Per-department only:** live under `/d/:deptCode/timesheets` (tabs: Timesheets | Invoicing). No global Shared nav link. ACL = active department.
 
 ### 2.2 Timesheet types (selectable)
 

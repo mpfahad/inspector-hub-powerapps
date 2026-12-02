@@ -74,19 +74,19 @@ When an inspector is assigned (create/assign/team slot):
 
 | Concern | Where | Who |
 |---------|--------|-----|
-| **Upload** Accounts tracker (cross-dept, one file) | **Settings → Invoice tracker** (global, not inside a dept) | **`Accounts` role** (+ **Admin** break-glass) |
-| **View** status for that dept’s jobs | **Inside each department** — dept card / workspace → **Invoicing** | Staff with access to that dept (Coordinator / Manager / Admin; Accounts may view all) |
+| **Upload** Accounts tracker (cross-dept, one file) | **Settings → Invoice tracker** (global, not inside a dept) | **`Finance` role** (+ **Admin** break-glass) |
+| **View** status for that dept’s jobs | **Inside each department** — dept card / workspace → **Invoicing** | Staff with access to that dept (Coordinator / Manager / Admin; Finance may view all) |
 
 **Why Settings for upload (recommended):**  
 Accounts work is **not** department-scoped — one tracker covers all job refs. Putting upload under Lifting vs Rigs would force the same person into every dept or duplicate uploads. Settings is the existing Admin/ops home; a dedicated **Invoice tracker** card there is the right “one place” for that employee.
 
-**Why a new `Accounts` role (recommended over “only Admin”):**  
+**Why a new `Finance` role (recommended over “only Admin”):**  
 - Coordinators/Managers should **see** status in their dept, not own the company tracker.  
 - Admin already manages users/depts — finance upload is a different job.  
-- New role `Accounts` in Settings user admin: can upload tracker + see invoice data; **cannot** manage users/departments (unless also Admin).  
-- Alternative considered and **not preferred:** permission checkbox on any user without a role — harder to explain in UAT and audit (“who is Accounts?”).
+- New role `Finance` in Settings user admin: can upload tracker + see invoice data; **cannot** manage users/departments (unless also Admin).  
+- Alternative considered and **not preferred:** permission checkbox on any user without a role — harder to explain in UAT and audit (“who is Finance?”).
 
-Roles after change: `Admin` | `Manager` | `Coordinator` | **`Accounts`** (no Inspector logins — CM-033).
+Roles after change: `Admin` | `Manager` | `Coordinator` | **`Finance`** (no Inspector logins — CM-033).
 
 ### 4.2 Per-department view (dept card / workspace)
 
@@ -111,7 +111,7 @@ Dept page is **read-only** for status (no per-dept upload). Coordinators use it 
 
 ### 4.3 Upload behaviour (Settings — global)
 
-1. `Accounts` (or Admin) opens **Settings → Invoice tracker** → upload CSV/XLSX (stored under configurable `documents/invoice-imports/`).
+1. `Finance` (or Admin) opens **Settings → Invoice tracker** → upload CSV/XLSX (stored under configurable `documents/invoice-imports/`).
 2. Required columns (proposed): `jobRef`, `status`; optional: `department`, `invoiceNo`, `invoiceDate`, `amount`, `currency`, `notes`.
 3. Match `jobRef` → `Job.ref` **across all departments** (uploader is cross-dept by design).
 4. Matched rows → set that job’s invoice status (+ history).
@@ -125,7 +125,7 @@ Dept page is **read-only** for status (no per-dept upload). Coordinators use it 
 
 ### 4.5 Daily email (kept)
 
-Digest of jobs still `NotInvoiced` / `Ready` / `OnHold` (per dept and/or all), once SMTP exists. Can go to Coordinators (their depts) + Accounts.
+Digest of jobs still `NotInvoiced` / `Ready` / `OnHold` (per dept and/or all), once SMTP exists. Can go to Coordinators (their depts) + Finance.
 
 ### 4.6 File storage
 
@@ -152,7 +152,7 @@ Rationale: timesheet path is offline (inspector → coordinator → accounts); H
 | Phase | Deliverable |
 |-------|-------------|
 | **A** | CM-045: email on assign (job ref + details); SMTP/env; staff notification |
-| **B** | Role `Accounts` + Settings user admin; job invoice fields; **per-dept Invoicing** view (+ optional counts on dept card) |
+| **B** | role `Finance` + Settings user admin; job invoice fields; **per-dept Invoicing** view (+ optional counts on dept card) |
 | **C** | **Settings → Invoice tracker** upload (global) + “Closed not in file → NotInvoiced” + history + `documents/` |
 | **D** | Daily email digest + polish |
 
@@ -177,12 +177,12 @@ Rationale: timesheet path is offline (inspector → coordinator → accounts); H
 | Topic | Decision |
 |-------|----------|
 | Upload location | **Settings → Invoice tracker** (global, one place) |
-| Who uploads | New role **`Accounts`** (+ Admin override) |
+| Who uploads | New role **`Finance`** (+ Admin override) |
 | Who views | Per **department** Invoicing page / card (dept-scoped) |
 | Unlisted jobs | All **Closed** jobs not in upload → **NotInvoiced** |
 
 ## 9. Open / waiting
 
 1. Sample **Accounts tracker** file (job ref, dept, status, …).  
-2. Confirm role name label in UI: **Accounts** vs **Finance** (code can stay `Accounts`).  
+2. Role UI/code label: **Finance** (locked).  
 3. SMTP settings when ready for live assign emails.

@@ -68,18 +68,37 @@ When an inspector is assigned (create/assign/team slot):
 
 ---
 
-## 4. CM-046 — Invoice page + tracker upload
+## 4. CM-046 — Invoice tracker (central upload) + per-dept view
 
-### 4.1 Nav / UI
+### 4.1 Split: who uploads vs who sees
 
-- Per-department: `/d/:deptCode/invoicing` (or under a single **Invoicing** nav item in the dept workspace).
-- Table of jobs in that department (default: Closed + Active as agreed at build; recommend **Closed** primary + filter for others).
-- Columns (minimum): Job ref | Title | Client | Dept | Status chip | Invoice # (if any) | Updated | Notes
-- Colour coding by status (same palette idea as before):
+| Concern | Where | Who |
+|---------|--------|-----|
+| **Upload** Accounts tracker (cross-dept, one file) | **Settings → Invoice tracker** (global, not inside a dept) | **`Accounts` role** (+ **Admin** break-glass) |
+| **View** status for that dept’s jobs | **Inside each department** — dept card / workspace → **Invoicing** | Staff with access to that dept (Coordinator / Manager / Admin; Accounts may view all) |
+
+**Why Settings for upload (recommended):**  
+Accounts work is **not** department-scoped — one tracker covers all job refs. Putting upload under Lifting vs Rigs would force the same person into every dept or duplicate uploads. Settings is the existing Admin/ops home; a dedicated **Invoice tracker** card there is the right “one place” for that employee.
+
+**Why a new `Accounts` role (recommended over “only Admin”):**  
+- Coordinators/Managers should **see** status in their dept, not own the company tracker.  
+- Admin already manages users/depts — finance upload is a different job.  
+- New role `Accounts` in Settings user admin: can upload tracker + see invoice data; **cannot** manage users/departments (unless also Admin).  
+- Alternative considered and **not preferred:** permission checkbox on any user without a role — harder to explain in UAT and audit (“who is Accounts?”).
+
+Roles after change: `Admin` | `Manager` | `Coordinator` | **`Accounts`** (no Inspector logins — CM-033).
+
+### 4.2 Per-department view (dept card / workspace)
+
+- Each department workspace shows **Invoicing** for **that dept only** (filter `Job.departmentId`).
+- Entry: dept sidebar link **Invoicing** and/or summary on the **department home card** (e.g. counts: Not invoiced / Invoiced).
+- Table columns (minimum): Job ref | Title | Client | Status chip | Invoice # | Updated | Notes  
+  (Dept column optional — already implied by workspace.)
+- Colour coding:
 
 | Status | Colour | Meaning |
 |--------|--------|---------|
-| `NotInvoiced` | slate | Default; **also** any in-scope job missing from the uploaded tracker |
+| `NotInvoiced` | slate | Default; **also** Closed jobs missing from the uploaded tracker |
 | `Ready` | amber | In tracker as ready |
 | `Submitted` | blue | Sent / with finance |
 | `Invoiced` | green | Invoiced |
@@ -87,28 +106,28 @@ When an inspector is assigned (create/assign/team slot):
 | `OnHold` | orange | On hold |
 | `Rejected` / `Disputed` | red | Problem |
 
-Exact status vocabulary should match the Accounts tracker sample when provided.
+Exact status vocabulary should match the Accounts tracker sample when provided.  
+Dept page is **read-only** for status (no per-dept upload). Coordinators use it to chase outstanding jobs.
 
-### 4.2 Upload behaviour
+### 4.3 Upload behaviour (Settings — global)
 
-1. Accounts uploads CSV/XLSX tracker (store under configurable `documents/invoice-imports/`).
+1. `Accounts` (or Admin) opens **Settings → Invoice tracker** → upload CSV/XLSX (stored under configurable `documents/invoice-imports/`).
 2. Required columns (proposed): `jobRef`, `status`; optional: `department`, `invoiceNo`, `invoiceDate`, `amount`, `currency`, `notes`.
-3. Match `jobRef` to existing `Job.ref` (dept ACL: only update jobs the user can access).
-4. For each matched row → set job invoice status (+ history).
-5. **After import (for that dept scope):** every in-scope job **not** listed in the upload file → set / leave **`NotInvoiced`**.
-   - Clarify at build: “in-scope” = all Closed jobs in dept, or all Open+Closed. **Recommendation:** Closed jobs in the active department.
-6. Unknown job refs in file → error report (do not create jobs).
-7. Re-upload = full refresh for that scope (tracker is authoritative for listed rows; unlisted → NotInvoiced).
+3. Match `jobRef` → `Job.ref` **across all departments** (uploader is cross-dept by design).
+4. Matched rows → set that job’s invoice status (+ history).
+5. **After import:** every **Closed** job **not** listed in the file → **`NotInvoiced`** (company-wide Closed set, not one dept).
+6. Unknown job refs → error report (do not create jobs).
+7. Re-upload = authoritative refresh: listed rows get file status; unlisted Closed → NotInvoiced.
 
-### 4.3 Job flag
+### 4.4 Job flag
 
-`Job.invoiceState` (or equivalent) is updated **only** from the tracker upload (and the “not in tracker → NotInvoiced” rule). No derivation from in-app timesheets.
+`Job.invoiceState` updated **only** from the central tracker upload (+ unlisted → NotInvoiced). No in-app timesheet derivation.
 
-### 4.4 Daily email (kept)
+### 4.5 Daily email (kept)
 
-Digest of jobs still `NotInvoiced` / `Ready` / `OnHold` (configurable), once SMTP exists.
+Digest of jobs still `NotInvoiced` / `Ready` / `OnHold` (per dept and/or all), once SMTP exists. Can go to Coordinators (their depts) + Accounts.
 
-### 4.5 File storage
+### 4.6 File storage
 
 Configurable root (`IRPPMS_DOCUMENTS_DIR` / similar), default `documents/` with subfolders; later remap to network drive.
 
@@ -133,8 +152,8 @@ Rationale: timesheet path is offline (inspector → coordinator → accounts); H
 | Phase | Deliverable |
 |-------|-------------|
 | **A** | CM-045: email on assign (job ref + details); SMTP/env; staff notification |
-| **B** | CM-046: Invoicing nav/page per dept; job invoice fields + colour table |
-| **C** | Tracker upload + “not in file → NotInvoiced” + history + documents folder |
+| **B** | Role `Accounts` + Settings user admin; job invoice fields; **per-dept Invoicing** view (+ optional counts on dept card) |
+| **C** | **Settings → Invoice tracker** upload (global) + “Closed not in file → NotInvoiced” + history + `documents/` |
 | **D** | Daily email digest + polish |
 
 **Build gate:** sample Accounts tracker spreadsheet (columns + status values). Assign-email copy can start earlier if SMTP details are known.
@@ -153,8 +172,17 @@ Rationale: timesheet path is offline (inspector → coordinator → accounts); H
 
 ---
 
-## 8. Open / waiting
+## 8. Decisions (IA — locked direction)
+
+| Topic | Decision |
+|-------|----------|
+| Upload location | **Settings → Invoice tracker** (global, one place) |
+| Who uploads | New role **`Accounts`** (+ Admin override) |
+| Who views | Per **department** Invoicing page / card (dept-scoped) |
+| Unlisted jobs | All **Closed** jobs not in upload → **NotInvoiced** |
+
+## 9. Open / waiting
 
 1. Sample **Accounts tracker** file (job ref, dept, status, …).  
-2. Confirm in-scope jobs for “not in tracker → NotInvoiced” (recommend: **Closed** in that dept).  
+2. Confirm role name label in UI: **Accounts** vs **Finance** (code can stay `Accounts`).  
 3. SMTP settings when ready for live assign emails.

@@ -59,6 +59,7 @@ Also on the left:
 | See today’s capacity | Department **Dashboard** or **Planner** |
 | Raise a new job | **Jobs** → **+ New job** |
 | Assign an inspector | Open the job → Assign (or assign while creating) |
+| Email the assigned inspector | Envelope icon on the job card / job detail (opens Outlook — click Send) |
 | Change commercial **Price** | Job detail → **Edit job** → **Price** (QAR) |
 | Check certifications | **Competency** or inspector profile |
 | Add many employees | **Inspectors** → **Bulk upload** |
@@ -92,6 +93,7 @@ On **Jobs**, the page order is:
 
 - **Edit** — title, dates, hours, location, scope, **Price (QAR)** (while Draft / Proposed / Active).  
 - **Assign / reassign** — rates prefill from the job type.  
+- **Email inspector** — after assign, click the **envelope** icon on the job card or job detail. Outlook opens with their email, job ref, and details already filled — you only click **Send**. (Needs the inspector’s email on their profile.)  
 - **Activity logs** — created automatically for the assignment window; you can still edit.  
 - **Mark complete** — confirm **Price**. Employee CTC is **not** shown here (Admin only, elsewhere).  
 - Assign → job is **Active** (no “accept” step for the inspector).  
@@ -193,7 +195,7 @@ Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 
 These are agreed but **not built** yet:
 
-1. **Email on assign** — inspector gets an email with the **job ref** when assigned.  
+1. **Automatic email on assign** (SMTP) — today you use the **envelope** icon to open Outlook; full auto-send may come later.  
 2. **Finance role** — uploads a company **invoice tracker** under **Settings**.  
 3. **Invoicing per department** — each dept shows job invoice status from that upload; jobs missing from the file show as **Not invoiced**.
 

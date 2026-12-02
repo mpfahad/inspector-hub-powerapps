@@ -9,10 +9,12 @@ import {
   isUnassignedJob,
   isCrossDeptAssignment,
   currentAssignment,
+  openAssignments,
 } from '../../lib/jobs';
 import { progressFromJob } from '../../lib/jobProgress';
 import { JobTimingBadge } from './JobProgressPanel';
 import { JobCertBadges } from './JobCertBadges';
+import { EmailInspectorButton } from './EmailInspectorButton';
 import { useOptionalDepartment } from '../../context/DepartmentContext';
 
 function jobHref(job: Job, deptPath?: (suffix?: string) => string) {
@@ -35,6 +37,7 @@ export function JobBoardCard({ job, onAssign, onReassign }: CardProps) {
   const showTiming = job.status === 'Active' && (progress.timing === 'overdue' || progress.timing === 'in_progress');
   const unassigned = isUnassignedJob(job);
   const openAsg = currentAssignment(job);
+  const team = openAssignments(job);
   const canManageTeam =
     !!openAsg && ['Proposed', 'PendingAcceptance', 'Active'].includes(job.status);
 
@@ -78,8 +81,11 @@ export function JobBoardCard({ job, onAssign, onReassign }: CardProps) {
         )}
       </div>
 
-      {(unassigned && onAssign) || (canManageTeam && onReassign) ? (
-        <div className="mt-3 flex justify-end">
+      {team.length > 0 || (unassigned && onAssign) || (canManageTeam && onReassign) ? (
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
+          {team.map((a) => (
+            <EmailInspectorButton key={a.id} job={job} inspector={a.inspector} />
+          ))}
           {unassigned && onAssign && (
             <button
               type="button"
@@ -117,18 +123,20 @@ export function JobListRow({ job }: { job: Job }) {
   const stage = JOB_STAGES.find((s) => s.id === stageForJob(job));
   const assigned = assignmentLabel(job);
   const cross = crossDeptLabel(job);
+  const team = openAssignments(job);
+
+  const href = jobHref(job, dept?.deptPath);
 
   return (
-    <Link
-      to={jobHref(job, dept?.deptPath)}
-      className="grid grid-cols-[minmax(100px,1fr)_2fr_1fr_1fr_1fr_auto] gap-4 items-center px-4 py-3 border-b border-slate-100 last:border-0 hover:bg-slate-50 text-sm"
-    >
-      <span className="font-mono text-xs font-semibold text-teal">{job.ref}</span>
-      <div className="min-w-0">
+    <div className="grid grid-cols-[minmax(100px,1fr)_2fr_1fr_1fr_1fr_auto_auto] gap-4 items-center px-4 py-3 border-b border-slate-100 last:border-0 hover:bg-slate-50 text-sm">
+      <Link to={href} className="font-mono text-xs font-semibold text-teal hover:underline">
+        {job.ref}
+      </Link>
+      <Link to={href} className="min-w-0 block">
         <div className="font-medium text-navy truncate">{job.title}</div>
         <div className="text-xs text-slate-500 truncate">{job.client.name}</div>
         <JobCertBadges summary={job.certSummary} compact />
-      </div>
+      </Link>
       <span className="text-slate-600 truncate">{job.jobType?.name ?? job.department.name}</span>
       <span className={`truncate ${isCrossDeptAssignment(job) ? 'text-amber-800' : 'text-slate-600'}`}>
         {assigned ?? '—'}
@@ -140,6 +148,11 @@ export function JobListRow({ job }: { job: Job }) {
       <span className={`badge shrink-0 ${stage?.chip ?? 'bg-slate-100'}`}>
         {statusLabel(job.status)}
       </span>
-    </Link>
+      <div className="flex items-center gap-1 justify-end">
+        {team.map((a) => (
+          <EmailInspectorButton key={a.id} job={job} inspector={a.inspector} />
+        ))}
+      </div>
+    </div>
   );
 }

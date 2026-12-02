@@ -258,13 +258,14 @@ function StaffJobsBoard() {
           </div>
         ) : (
           <div className="card overflow-hidden">
-            <div className="hidden md:grid grid-cols-[minmax(100px,1fr)_2fr_1fr_1fr_1fr_auto] gap-4 px-4 py-3 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+            <div className="hidden md:grid grid-cols-[minmax(100px,1fr)_2fr_1fr_1fr_1fr_auto_auto] gap-4 px-4 py-3 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
               <span>Ref</span>
               <span>Job</span>
               <span>Type</span>
               <span>Inspector</span>
               <span>Dates</span>
               <span>Status</span>
+              <span className="text-right">Mail</span>
             </div>
             {filteredJobs.length === 0 ? (
               <p className="text-sm text-slate-500 p-8 text-center">No jobs match your filters.</p>

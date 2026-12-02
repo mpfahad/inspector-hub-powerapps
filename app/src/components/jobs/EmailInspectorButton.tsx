@@ -2,6 +2,7 @@ import type { Job } from '../../lib/api';
 import {
   assigneesMissingEmail,
   buildAssignMailto,
+  openAssignMailto,
   type MailInspector,
 } from '../../lib/assignEmail';
 
@@ -32,7 +33,7 @@ function EnvelopeIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
   );
 }
 
-/** Opens Outlook with all team emails in To and job details pre-filled. */
+/** Opens the default mail app (set Classic Outlook as default for mailto). */
 export function EmailInspectorButton({ job, inspectors, className = '', compact = true }: Props) {
   const list = Array.isArray(inspectors) ? inspectors : [inspectors];
   const href = buildAssignMailto(job, list);
@@ -62,25 +63,27 @@ export function EmailInspectorButton({ job, inspectors, className = '', compact 
 
   const title =
     list.length === 1
-      ? `Email ${list[0].name} in Outlook`
+      ? `Email ${list[0].name} (opens your default mail app)`
       : missing.length > 0
-        ? `Email team in Outlook (${withEmail} of ${list.length} have email; ${missing.map((m) => m.name).join(', ')} missing)`
-        : `Email all ${list.length} team members in Outlook`;
+        ? `Email team (${withEmail} of ${list.length} have email; ${missing.map((m) => m.name).join(', ')} missing)`
+        : `Email all ${list.length} team members`;
 
   return (
-    <a
-      href={href}
+    <button
+      type="button"
       className={`inline-flex items-center justify-center rounded-md border border-amber-200 bg-white text-amber-800 hover:bg-amber-50 hover:border-amber-400 ${
         compact ? 'h-7 w-7' : 'gap-1.5 px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide'
       } ${className}`}
       title={title}
       aria-label={`Email assignees about ${job.ref}`}
       onClick={(e) => {
+        e.preventDefault();
         e.stopPropagation();
+        openAssignMailto(href);
       }}
     >
       <EnvelopeIcon />
       {!compact && <span>{list.length > 1 ? 'Email team' : 'Email'}</span>}
-    </a>
+    </button>
   );
 }

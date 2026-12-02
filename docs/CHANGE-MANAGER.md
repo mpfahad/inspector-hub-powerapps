@@ -78,7 +78,7 @@ Living register of change requests for **Inspector Resource Planning & Productiv
 | CM-048 | 2026-11-30 | **Dark theme** same as Asset Manager — Light/Dark toggle, persisted preference, cream/amber dark palette. | Stakeholder | Implemented | 2026-11-30: `data-theme` + `ihPortalTheme` localStorage; FOUC script; CSS tokens matching Asset Manager dark stone/amber; ThemeToggle in AppShell + Login; Tailwind brand colors via CSS vars; utility remaps for slate/white/amber under dark. |
 | CM-049 | 2026-11-30 | **Inspectors dept tabs** snap back to Lifting on first click; UI audit of dept filter UX. | Stakeholder | Implemented | 2026-11-30: Root cause — workspace `contextDept` effect overwrote tab/`?dept=` selection. Tabs now navigate `/d/{code}/inspectors` (single source of truth with sidebar). Removed duplicate Department dropdown + All pill; hide HOLD; fix Departments “View inspectors” link; amber active tab (dark-safe). |
 | CM-050 | 2026-11-30 | Dark theme polish: planner weekend columns bright white; Settings add-user panel + dept chips washed out. | Stakeholder | Implemented | 2026-11-30: Remap slate opacity utilities; `planner-weekend` + `settings-panel` tokens; dept chips always visible (disabled when All); default All off; require ≥1 dept. |
-| CM-051 | 2026-12-02 | **Timesheets & Invoicing hub:** first-class nav; two timesheet types (full employee / employee–client) with uploaded templates + placeholders; unique auditable refs; invoicing tracked by timesheet ref via status-file upload + colour-coded table. | Stakeholder | Under review | *Plan:* [`docs/TIMESHEET-INVOICING-PLAN.md`](./TIMESHEET-INVOICING-PLAN.md). Phases A–E (shell → dual type → templates → invoice import → audit). Supersedes CM-046 job-flag approach. **Do not build until open decisions in plan §9 confirmed + sample templates/status sheet provided.** |
+| CM-051 | 2026-12-02 | **Timesheets & Invoicing hub:** first-class nav; two timesheet types (full employee / employee–client) with uploaded templates + placeholders; unique auditable refs; invoicing tracked by timesheet ref via status-file upload + colour-coded table. | Stakeholder | Under review | *Plan:* [`docs/TIMESHEET-INVOICING-PLAN.md`](./TIMESHEET-INVOICING-PLAN.md). **Locked:** DOCX templates; per-dept nav only; configurable `documents/` storage (drive later); CM-046 job-flag + daily email not in v1. **Build gated** on sample DOCX (both types) + sample invoice-status sheet. |
 
 ---
 
@@ -91,4 +91,4 @@ Living register of change requests for **Inspector Resource Planning & Productiv
 
 ---
 
-*Last updated: 2026-12-02 (CM-051 timesheet/invoicing plan; CM-046 superseded)*
+*Last updated: 2026-12-02 (CM-051 decisions locked; waiting on sample files)*

@@ -1,8 +1,9 @@
 # Timesheet & Invoicing — requirements & implementation plan
 
-**Status:** Under review (not built)  
+**Status:** Under review (not built — waiting on sample templates / status sheet)  
 **Change IDs:** CM-051 (primary), CM-046 superseded for approach  
 **Logged:** 2026-12-02  
+**Decisions locked:** 2026-12-02  
 **Requester:** Stakeholder (Fahad)
 
 ---
@@ -43,8 +44,8 @@ UI: segmented control **Full employee** | **Employee–client** before filters. 
 
 ### 2.3 Templates with placeholders
 
-1. Admin/Manager uploads **one active template per type** (and optionally per department later — v1 = global per type).
-2. Supported format for v1: **DOCX** and/or **XLSX** (decide in build; recommend **XLSX first** for tabular timesheets, DOCX if letterhead required — support both if libraries stay lean).
+1. Admin/Manager uploads **one active template per type per department** (dept workspace owns its templates).
+2. **Format (locked): DOCX only** for timesheet fill/download. Invoice **status** import stays CSV/XLSX (data table, not a letterhead doc).
 3. Placeholder catalogue (documented on upload screen), e.g.:
    - `{{ref}}`, `{{inspector_name}}`, `{{employee_no}}`, `{{department}}`
    - `{{period_start}}`, `{{period_end}}`, `{{generated_at}}`, `{{generated_by}}`
@@ -52,8 +53,12 @@ UI: segmented control **Full employee** | **Employee–client** before filters. 
    - `{{total_hours}}`, `{{total_productive_hours}}`
    - Line table markers: `{{#lines}}` … `{{log_date}}` `{{job_ref}}` `{{client}}` `{{hours}}` `{{productive_hours}}` `{{description}}` `{{/lines}}`
 4. Download **blank sample template** with placeholders pre-filled as labels.
-5. Generate = fill template → downloadable file + persisted timesheet row (same ref).
-6. Fallback: if no template uploaded, keep current PDFKit output so ops never block.
+5. Generate = fill DOCX template → downloadable `.docx` + persisted timesheet row (same ref).
+6. Fallback: if no template uploaded for that dept+type, keep current PDFKit output so ops never block (until templates arrive).
+7. **File storage (locked):** configurable root path via env (e.g. `DOCUMENT_ROOT` / `IRPPMS_DOCUMENTS_DIR`).  
+   - **Now:** app `documents/` folder with subfolders, e.g. `documents/timesheets/`, `documents/templates/`, `documents/invoice-imports/`.  
+   - **Later:** point the same env at a mapped network drive without code changes.  
+   - Never hard-code drive letters in source; only the env default points at `./documents`.
 
 ### 2.4 Unique ref + audit / traceability
 
@@ -89,10 +94,10 @@ UI: segmented control **Full employee** | **Employee–client** before filters. 
 
 ### 2.6 Explicit non-goals (v1)
 
-- Job-level `invoicedAt` toggle from CM-046 (superseded; can revisit as secondary signal later).
+- Job-level `invoicedAt` toggle from CM-046 (superseded — see §11).
 - Inspector self-service portal for invoice status.
 - Automatic ERP/finance API push.
-- Daily email of uninvoiced items (nice-to-have Phase 2; was in CM-046).
+- Daily email of uninvoiced items — **deferred** (optional later; was part of CM-046). Not in v1 build.
 
 ---
 
@@ -212,13 +217,15 @@ All routes: `authMiddleware` + dept ACL (same patterns as jobs/timesheets today)
 
 ---
 
-## 9. Open decisions (confirm before build)
+## 9. Decisions (locked 2026-12-02)
 
-1. **Template format priority:** XLSX only for v1, or XLSX + DOCX?
-2. **Nav scope:** under each department (`/d/:code/…`) only, or also a global Shared link?
-3. **File storage:** DB blob vs disk/volume path (Docker volume needed for live)?
-4. **CM-046 daily email:** drop for now or keep as Phase E optional?
-5. Please upload/share **sample** full-employee + employee-client templates and a **sample invoice-status** sheet so placeholders and status vocabulary match finance reality.
+| # | Topic | Decision |
+|---|--------|----------|
+| 1 | Timesheet template format | **DOCX only** |
+| 2 | Nav scope | **Per department only** (`/d/:code/timesheets`) |
+| 3 | File storage | **Configurable path** — default `documents/` (+ subfolders); later remap via env to a network drive |
+| 4 | CM-046 daily email | **Not in v1** — explained in §11; optional later if still needed |
+| 5 | Sample files | **Wait** — do not start build until stakeholder uploads sample DOCX templates (both types) + sample invoice-status sheet |
 
 ---
 
@@ -234,3 +241,26 @@ All routes: `authMiddleware` + dept ACL (same patterns as jobs/timesheets today)
 | **Total** | **≈ 23–33 h** | **≈ 1,150–1,650 QAR** |
 
 Actuals go in `CHANGE-MANAGER-EFFORT.md` when implemented.
+
+---
+
+## 11. What was CM-046? (explanation)
+
+**CM-046** (raised 2026-11-29) was an earlier, simpler invoice idea:
+
+1. When a **job** is **Closed** (work finished), track whether it has been **invoiced**.
+2. Add fields on the **job** itself (`invoicedAt`, who marked it).
+3. On the Jobs board: filter/badge **To invoice** (Closed but not marked invoiced).
+4. Staff toggle **Mark invoiced** / undo on the job.
+5. Optional **daily email** listing Closed jobs still not invoiced.
+
+That approach keys off the **job**, not commercial paperwork. Your newer requirement (CM-051) keys off **timesheets**: generate a timesheet with a unique ref → finance works from that → you **upload a status table** with those refs → the app colours the invoice grid.
+
+So CM-046 is **superseded**: we will **not** build the job-level invoiced flag / board column / daily email as the main solution. If after CM-051 you still want a job-level “commercial closed” hint or a digest email of timesheets stuck in `Ready`, that can be a small follow-up — it is not required for the hub.
+
+---
+
+## 12. Build gate
+
+**Blocked on:** sample **DOCX** (full employee + employee–client) and sample **invoice status** file.  
+When those arrive: update placeholder catalogue to match real labels, then start **Phase A**.

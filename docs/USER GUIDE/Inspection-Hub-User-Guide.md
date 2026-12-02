@@ -1,114 +1,133 @@
 # Inspection Hub — User Guide
 
-**Version:** 2026-11-25 (post CM-042)  
-**Audience:** Coordinators, Managers, and Admins  
-**App:** Inspection Hub (IRPPMS) — department-centric job & workforce planning
+**Updated:** 2026-12-02  
+**For:** Coordinators, Managers, and Admins  
+**What this is:** Plan inspection jobs, assign people, track capacity and certifications — by department.
 
 ---
 
-## 1. Sign in
+## Start here
 
-1. Open the app (UAT/live typically **http://localhost:5180** or your PC IP on port **5180**).
+1. Open the app (usually `http://localhost:5180` or your live URL).
 2. Sign in with your **email** and **password**.
-3. Use **Sign out** in the left menu when finished.
+3. On the home screen, **click a department card** (e.g. Lifting, NDT, Rigs).  
+   That opens that department’s workspace in the left menu.
+4. Use the menu for day-to-day work (Jobs, Planner, Inspectors, …).
+5. When finished, **Sign out** at the bottom of the left menu.
 
-| Role | What you do |
-|------|-------------|
-| **Coordinator** | Day-to-day: jobs, assign, job types, inspectors, leave, competency |
-| **Manager** | Oversight + leave approve; same department tools (some setup limited by role) |
-| **Admin** | Everything above + **Settings** (users/departments) + employee **CTC / cost** |
+**Tip:** Use **Light / Dark** at the bottom of the left menu if you prefer a darker screen.
 
-> Field inspectors no longer have logins. Roster people are managed by staff; they do not sign in.
+| Your role | You can… |
+|-----------|----------|
+| **Coordinator** | Run jobs, assign people, job types, inspectors, leave, competency, reports |
+| **Manager** | Same as Coordinator, plus leave approval / oversight |
+| **Admin** | Everything above + **Settings** (users & departments) + employee **CTC / cost** |
 
----
-
-## 2. How the app is organised
-
-### Home — pick a department
-
-After login you see **department cards** (Lifting, NDT, Rigs, Rope Access, …).  
-Click a department to open its workspace. The left menu then shows only that department.
-
-### Inside a department (left menu)
-
-| Menu | Purpose |
-|------|---------|
-| **Dashboard** | KPIs, upcoming jobs, activity for **this** department |
-| **Jobs** | Board / list, map, create jobs, assign, timesheets |
-| **Inspectors** | Employee roster for the company (filter by dept); add / bulk upload |
-| **Job types** | Categories, rates, required certs for **this** department |
-| **Planner** | Who is booked / on leave (day · week · month) |
-| **Competency** | Matrix of people × certifications |
-| **Leave** | Request / approve leave |
-| **Reports** | Activity, performance, overdue; **Cost & margin = Admin only** |
-
-**Settings** (Admin) sits outside the department menu: users, departments, bulk user import.
-
-**Notifications** — bell icon for assignment / completion alerts.
+> Field inspectors do **not** sign in. Staff manage the roster. Commercial timesheets are handled **outside** the app (inspector → coordinator → finance).
 
 ---
 
-## 3. Jobs (main workflow)
+## Where things live
 
-Page order on **Jobs**:
+### After you pick a department
 
-1. Filter chips — **All / New / Active / Completed**  
+| Menu item | Use it to… |
+|-----------|------------|
+| **Dashboard** | See this department’s load, pipeline, recent activity |
+| **Jobs** | Create / assign / complete work; map under the board |
+| **Inspectors** | View and manage employees (tabs switch department workspace) |
+| **Job types** | Rates, hours, and required certs for this department |
+| **Planner** | Who is free, booked, or on leave |
+| **Competency** | Who holds which certifications |
+| **Leave** | Record or approve leave |
+| **Reports** | Activity, performance, overdue (**Cost & margin** = Admin only) |
+
+Also on the left:
+
+- **Clients** — shared client list  
+- **Settings** — Admin only (users, departments)  
+- **Bell** — notifications  
+
+**← All departments** returns you to the home cards.
+
+---
+
+## Typical day (quick map)
+
+| I want to… | Go to… |
+|------------|--------|
+| See today’s capacity | Department **Dashboard** or **Planner** |
+| Raise a new job | **Jobs** → **+ New job** |
+| Assign an inspector | Open the job → Assign (or assign while creating) |
+| Change commercial **Price** | Job detail → **Edit job** → **Price** (QAR) |
+| Check certifications | **Competency** or inspector profile |
+| Add many employees | **Inspectors** → **Bulk upload** |
+| Add many job types | **Job types** → **Bulk upload** |
+| Add a department / user | **Settings** (Admin) |
+| Optional timesheet PDF helper | **Jobs** page → bottom section |
+
+---
+
+## Jobs — main workflow
+
+On **Jobs**, the page order is:
+
+1. Filters — **All / New / Active / Completed**  
 2. **Board** or **List**  
-3. **Map** (below the board)  
-4. **Timesheet generation** (bottom)
+3. **Map** (under the board)  
+4. Optional **timesheet** helper at the bottom (not the commercial invoice process)
 
 ### Create a job
 
-1. Open the department → **Jobs** → **+ New job**.  
-2. Set **Completion** (auto vs manual), **Single / Team**, **Day rate / Hourly**.  
-3. Choose **Job type** — rates and est. hours prefill from the type:
-   - Est. hours ≈ **default hours × calendar days × inspectors** (editable).  
-   - Day jobs use **day rate**; hourly jobs use **hour rate** (derived if only day rate exists).  
-4. Client, dates, location, priority.  
-5. **Assign later** (job stays Proposed) or **Assign now** (fill inspector rows; filled row → Active).  
+1. Department → **Jobs** → **+ New job**.  
+2. Choose **Completion** (auto on end date vs manual), **Single / Team**, **Day rate / Hourly**.  
+3. Pick a **Job type** — rates and estimated hours fill in for you:
+   - Est. hours ≈ **default hours × calendar days × inspectors** (you can edit).  
+   - Day jobs use **day rate**; hourly jobs use **hour rate**.  
+4. Fill client, dates, location, priority.  
+5. **Assign later** (job stays Proposed) or **Assign now** (fill inspector rows → job becomes Active).  
 6. Save.
 
-### On the job detail page
+### On the job
 
-- **Edit job details** — title, dates, hours, location, scope, and **Price (QAR)** (editable on Draft / Proposed / Active).  
-- **Assign / reassign** inspectors; rates prefill from job type.  
-- **Activity logs** — auto-created for the date window when assigned/Active; you can still edit.  
-- **Mark complete** — enter/confirm **Price**; employee CTC is **not** shown (Admin sees cost elsewhere).  
-- Toggles (where shown): auto-complete on end date, rate basis.
+- **Edit** — title, dates, hours, location, scope, **Price (QAR)** (while Draft / Proposed / Active).  
+- **Assign / reassign** — rates prefill from the job type.  
+- **Activity logs** — created automatically for the assignment window; you can still edit.  
+- **Mark complete** — confirm **Price**. Employee CTC is **not** shown here (Admin only, elsewhere).  
+- Assign → job is **Active** (no “accept” step for the inspector).  
+- Complete → job is **Closed**.
 
 ### Map
 
-- Colours: **blue = New**, **green = Active**, **gray = Completed**.  
-- Same filter chips as the board.  
-- Optional pop-out window for a larger map.
+- **Blue** = New · **Green** = Active · **Gray** = Completed.  
+- Same filters as the board. Pop-out available for a larger view.
 
 ---
 
-## 4. Job types
+## Job types
 
-Path: department → **Job types**.
+Department → **Job types**.
 
-- **Day rate**, **Hour rate**, **Default hours** — enter any two; the third calculates.  
-- Attach **required qualifications** from the catalog.  
-- **+ New job type** for one-off create.  
-- **Bulk upload** for many rows at once:
+- Set **Day rate**, **Hour rate**, and **Default hours** (any two calculate the third).  
+- Attach required qualifications.  
+- **+ New job type**, or **Bulk upload**:
 
 ```text
 code, name, description, dayRate, defaultHours, active, requiredCertCodes
 RA-TECH,Rope Access Tech,IRATA support,2200,8,Yes,IRATA-L1
 ```
 
-Cert codes can be pipe-separated: `IRATA-L1|IRATA-L2`.
+Use `|` for several certs: `IRATA-L1|IRATA-L2`.
 
 ---
 
-## 5. Inspectors (employees)
+## Inspectors (employees)
 
-Path: **Inspectors** (or from department menu).
+Department → **Inspectors**.
 
-- Search / filter by department, status, QE.  
-- **+ New employee** for a single person.  
-- **Bulk upload**:
+- Department **tabs** switch the workspace (one click moves you into that department).  
+- Search; filter by status and QE.  
+- **+ New employee**, or **Bulk upload**:
 
 ```text
 employeeNo,name,departmentCode,email,jobTitle,status,qeApproved,baseLocation,hireDate
@@ -117,89 +136,72 @@ E9001,Jane Rope,ROPE,jane@applus.com,Rope Tech,Active,No,Doha,2024-01-15
 
 Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 
-### Inspector profile
+### On an inspector’s profile
 
 - Toggle **QE approved**.  
-- Change **status** (Active / On leave / Training / Inactive).  
-- **Mark inactive** — leaves the assignable pool; history kept.  
-- **Delete inspector** — removed only if no job history; otherwise marked Inactive.  
-  Blocked while they still have **open** assignments.  
-- Manage certifications (add / edit dates / remove).  
+- Set status (Active / On leave / Training / Inactive).  
+- **Mark inactive** — keeps history, leaves the assignable pool.  
+- **Delete** — only if there is no job history; blocked while they have **open** assignments.  
+- Manage certifications.  
 - **CTC / daily cost** — **Admin only**.
 
 ---
 
-## 6. Competency
+## Competency, Planner, Leave
 
-- Matrix of inspectors vs qualifications.  
-- Click a cell to edit (add/update/remove cert dates).  
-- Use for matching people to job-type requirements.
-
----
-
-## 7. Planner & leave
-
-- **Planner** — capacity bars; half-day shows as a **half-width** blue bar.  
-- **Leave** — Coordinators/Managers record or approve leave so Planner stays accurate.
+- **Competency** — click a matrix cell to add or update cert dates.  
+- **Planner** — booking bars; half-day work shows as a **half-width** bar.  
+- **Leave** — keep leave accurate so Planner and capacity stay trustworthy.
 
 ---
 
-## 8. Settings (Admin)
+## Settings (Admin)
 
-**Settings → Departments**
+### Departments
 
-- **Add department** — e.g. Name `Rope Access`, Code `ROPE`.  
-- Edit name/code/manager email.  
-- Delete only when there are **no open jobs** (inspectors/closed jobs move to Unassigned/HOLD).
+- Add (name + code, e.g. Rope Access / `ROPE`).  
+- Edit name, code, manager email.  
+- Delete only when there are **no open jobs** (people / closed jobs move to Unassigned/HOLD).
 
-**Settings → Users**
+### Users
 
-- Add / edit Admin, Manager, Coordinator logins.  
-- Assign department access (blank = all departments).  
-- **Bulk import** users (email, name, role, department codes).  
-- Temporary passwords shown once for export.
-
----
-
-## 9. Reports
-
-- Activity, performance, overdue — department scoped.  
-- **Cost & margin** — Admin only (uses job **Price** vs logged cost).
+- Add or edit **Admin**, **Manager**, **Coordinator**.  
+- Give department access (or leave blank for all departments).  
+- Bulk import; temporary passwords are shown once for export.
 
 ---
 
-## 10. Typical day
+## Reports
 
-| Goal | Where |
-|------|--------|
-| See today’s load | Department **Dashboard** or **Planner** |
-| Raise a job | **Jobs** → + New job |
-| Assign someone | Job card → Assign, or New job → Assign now |
-| Fix commercial price | Job detail → Edit job → **Price** |
-| Check certs | **Competency** or inspector profile |
-| Add a new department | **Settings** → Add department |
-| Load many employees | **Inspectors** → Bulk upload |
-| Load many job types | **Job types** → Bulk upload |
-| Timesheet PDF/data | **Jobs** page → bottom section |
+- Activity, performance, overdue — for the active department.  
+- **Cost & margin** — Admin only (job **Price** vs cost).
 
 ---
 
-## 11. Quick rules
+## Rules to remember
 
-- Work is **per department** — pick the right card first.  
-- Assign → job becomes **Active** (no inspector accept step).  
-- Complete → job **Closed** (with Price).  
-- Currency on screen is **QAR**.  
-- **Price** = commercial job price (not employee CTC).  
-- CTC is **Admin-only**.  
-- Timesheets live under **Jobs**, not a separate menu.  
-- Map sits **under** the board, **above** timesheets.
+- Always **pick a department** first — work is scoped to that workspace.  
+- On-screen money is **QAR**.  
+- **Price** = commercial job price. **CTC** = employee cost (Admin only).  
+- Assign → **Active**. Complete → **Closed**.  
+- Inspectors have **no login**.  
+- Theme preference (Light/Dark) is saved in your browser.
 
 ---
 
-## 12. Live / UAT update (IT)
+## Coming soon (planned — not in the app yet)
 
-On the host PC:
+These are agreed but **not built** yet:
+
+1. **Email on assign** — inspector gets an email with the **job ref** when assigned.  
+2. **Finance role** — uploads a company **invoice tracker** under **Settings**.  
+3. **Invoicing per department** — each dept shows job invoice status from that upload; jobs missing from the file show as **Not invoiced**.
+
+Commercial timesheets stay **offline** (inspector → coordinator → finance) until then.
+
+---
+
+## Live / UAT update (IT)
 
 ```powershell
 cd C:\Apps\inspection-hub
@@ -207,7 +209,7 @@ git pull
 docker compose up -d --build
 ```
 
-Optional NDT roster reload (when CSVs change):
+Optional NDT roster reload:
 
 ```powershell
 docker compose exec api npm run db:import-ndt
@@ -215,4 +217,4 @@ docker compose exec api npm run db:import-ndt
 
 ---
 
-*This is the current staff user guide. Keep only this file in `docs/USER GUIDE/` so the latest copy is easy to find.*
+*Keep only this file in `docs/USER GUIDE/` so staff always open the latest guide.*

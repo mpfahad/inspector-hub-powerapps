@@ -1,5 +1,5 @@
 import type { Job } from './api';
-import { calendarLinksForJob } from './calendar';
+import { outlookCalendarLinkForJob } from './calendar';
 
 export type MailInspector = {
   name: string;
@@ -57,17 +57,16 @@ export function buildAssignMailto(job: Job, inspectors: MailInspector | MailInsp
       ? `Inspection assignment - ${job.ref} (team)`
       : `Inspection assignment - ${job.ref}`;
 
-  const cal = calendarLinksForJob({
+  const outlookCal = outlookCalendarLinkForJob({
     ref: job.ref,
     title: job.title,
-    clientName: job.client.name,
     departmentName: job.department.name,
     location: job.location,
     startDate: start,
     endDate: end,
-    jobTypeName: job.jobType?.name,
   });
 
+  // Plain-text mailto body: put URL alone on its own line (and in < >) so Outlook makes it clickable.
   const body = [
     greeting,
     '',
@@ -84,11 +83,8 @@ export function buildAssignMailto(job: Job, inspectors: MailInspector | MailInsp
     job.location?.trim() ? `Location: ${job.location.trim()}` : null,
     ...rosterLines,
     '',
-    'ADD TO CALENDAR:',
-    `Google Calendar: ${cal.google}`,
-    `Outlook: ${cal.outlook}`,
-    '',
-    'Please prepare your timesheet and submit it to your Coordinator.',
+    'Add to Outlook calendar — click the link below:',
+    `<${outlookCal}>`,
     '',
     'Thank you,',
   ]

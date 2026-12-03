@@ -93,7 +93,7 @@ On **Jobs**, the page order is:
 
 - **Edit** — title, dates, hours, location, scope, **Price (QAR)** (while Draft / Proposed / Active).  
 - **Assign / reassign** — rates prefill from the job type.  
-- **Email team** — after assign, click the **envelope** icon on the job card or job detail. Your **default mail app** opens with **all** assignees in **To** (plus job ref and details) — you only click **Send**. Inspectors without an email on file are skipped (tooltip says who).  
+- **Email team** — after assign, click the **envelope** icon on the job card or job detail. Your **default mail app** opens with **all** assignees in **To** (job ref, details, and **Google / Outlook calendar** links) — you only click **Send**. Inspectors without an email on file are skipped (tooltip says who).  
   To use **Classic Outlook**, set it as Windows’ default app for **mailto** / Email (Settings → Apps → Default apps). The “new” Outlook app often takes over otherwise.  
 - **Activity logs** — created automatically for the assignment window; you can still edit.  
 - **Mark complete** — confirm **Price**. Employee CTC is **not** shown here (Admin only, elsewhere).  

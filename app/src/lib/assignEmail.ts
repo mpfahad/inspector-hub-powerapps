@@ -1,4 +1,5 @@
 import type { Job } from './api';
+import { calendarLinksForJob } from './calendar';
 
 export type MailInspector = {
   name: string;
@@ -56,6 +57,17 @@ export function buildAssignMailto(job: Job, inspectors: MailInspector | MailInsp
       ? `Inspection assignment - ${job.ref} (team)`
       : `Inspection assignment - ${job.ref}`;
 
+  const cal = calendarLinksForJob({
+    ref: job.ref,
+    title: job.title,
+    clientName: job.client.name,
+    departmentName: job.department.name,
+    location: job.location,
+    startDate: start,
+    endDate: end,
+    jobTypeName: job.jobType?.name,
+  });
+
   const body = [
     greeting,
     '',
@@ -71,6 +83,10 @@ export function buildAssignMailto(job: Job, inspectors: MailInspector | MailInsp
     `Dates: ${start} to ${end}`,
     job.location?.trim() ? `Location: ${job.location.trim()}` : null,
     ...rosterLines,
+    '',
+    'ADD TO CALENDAR:',
+    `Google Calendar: ${cal.google}`,
+    `Outlook: ${cal.outlook}`,
     '',
     'Please prepare your timesheet and submit it to your Coordinator.',
     '',

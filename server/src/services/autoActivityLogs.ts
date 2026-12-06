@@ -90,7 +90,8 @@ export async function ensureAutoActivityLogs(jobId: number): Promise<{ created: 
   if (assignments.length === 0) return { created: 0, updated: 0 };
 
   const hoursPerDay = hoursPerDayForAutoLog({ ...job, assignments });
-  const productiveHours = roundHours(hoursPerDay * 0.9);
+  // CM-054: productive defaults to 100% of hours (staff can Edit down)
+  const productiveHours = hoursPerDay;
   let created = 0;
   let updated = 0;
 
@@ -131,7 +132,7 @@ export async function ensureAutoActivityLogs(jobId: number): Promise<{ created: 
           hours: hoursPerDay,
           productiveHours,
           narrative: AUTO_NARRATIVE,
-          qualityScore: 90,
+          qualityScore: 100,
         },
       });
       created += 1;

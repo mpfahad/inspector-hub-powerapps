@@ -44,7 +44,7 @@ export const createJobSchema = z.object({
 });
 
 /** Staff app logins only — Inspector field staff no longer get User accounts (CM-033). */
-const staffLoginRole = z.enum(['Admin', 'Manager', 'Coordinator']);
+const staffLoginRole = z.enum(['Admin', 'Manager', 'Coordinator', 'Finance']);
 
 export const createUserSchema = z.object({
   email: z.string().trim().email().max(320),

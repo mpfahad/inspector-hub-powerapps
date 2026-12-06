@@ -77,7 +77,7 @@ router.post('/', validateBody(createUserSchema), async (req, res) => {
   const body = req.body as {
     email: string;
     fullName: string;
-    role: 'Admin' | 'Manager' | 'Coordinator';
+    role: 'Admin' | 'Manager' | 'Coordinator' | 'Finance';
     password?: string;
     departmentIds?: number[];
   };
@@ -136,7 +136,7 @@ router.put('/:id', validateBody(updateUserSchema), async (req, res) => {
   }
   const body = req.body as {
     fullName?: string;
-    role?: 'Admin' | 'Manager' | 'Coordinator';
+    role?: 'Admin' | 'Manager' | 'Coordinator' | 'Finance';
     password?: string;
     departmentIds?: number[];
   };
@@ -206,7 +206,7 @@ router.post('/bulk-import', validateBody(bulkImportUsersSchema), async (req, res
     users: {
       email: string;
       fullName: string;
-      role: 'Admin' | 'Manager' | 'Coordinator';
+      role: 'Admin' | 'Manager' | 'Coordinator' | 'Finance';
       departmentCodes?: string[];
     }[];
     resetExistingPasswords?: boolean;

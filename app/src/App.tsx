@@ -19,6 +19,7 @@ import { PlannerPage } from './pages/PlannerPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { MapPopoutPage } from './pages/MapPopoutPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { InvoicingPage } from './pages/InvoicingPage';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -124,6 +125,7 @@ export default function App() {
               <Route path="competency" element={<CompetencyPage />} />
               <Route path="leave" element={<LeavePage />} />
               <Route path="reports" element={<ReportsPage />} />
+              <Route path="invoicing" element={<InvoicingPage />} />
             </Route>
           </Route>
         </Routes>

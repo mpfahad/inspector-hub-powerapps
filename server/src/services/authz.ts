@@ -2,7 +2,14 @@ import type { UserRole } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import type { AuthUser } from '../middleware/auth.js';
 
+/** Ops staff — create/assign jobs (Finance excluded). */
 export const STAFF_ROLES: UserRole[] = ['Coordinator', 'Manager', 'Admin'];
+
+/** CM-046: Finance + Admin for tracker upload. */
+export const FINANCE_ROLES: UserRole[] = ['Finance', 'Admin'];
+
+/** Shell / invoice view / timesheet templates — includes Finance. */
+export const STAFF_PLUS_FINANCE: UserRole[] = ['Coordinator', 'Manager', 'Admin', 'Finance'];
 
 /** Manager+Admin: leave approve (CM-034). Job types / price chart: all staff. */
 export const MANAGER_ROLES: UserRole[] = ['Manager', 'Admin'];
@@ -10,7 +17,7 @@ export const MANAGER_ROLES: UserRole[] = ['Manager', 'Admin'];
 export const ACTIVE_ASSIGNMENT_STATUSES = ['Accepted', 'Active'] as const;
 
 export function isStaff(role: UserRole) {
-  return STAFF_ROLES.includes(role);
+  return STAFF_PLUS_FINANCE.includes(role);
 }
 
 export function isAdmin(role: UserRole) {
@@ -41,6 +48,7 @@ export function allowedDepartmentIds(user: AuthUser): number[] | null {
 
 export function canAccessDepartment(user: AuthUser, departmentId: number): boolean {
   if (!isStaff(user.role)) return false;
+  // Finance with empty ACL (all depts) can view any; scoped Finance still limited.
   const allowed = allowedDepartmentIds(user);
   if (allowed == null) return true;
   return allowed.includes(departmentId);

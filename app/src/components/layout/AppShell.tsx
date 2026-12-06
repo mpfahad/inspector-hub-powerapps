@@ -15,6 +15,7 @@ const deptChildLinks = [
   { suffix: 'competency', label: 'Competency' },
   { suffix: 'leave', label: 'Leave' },
   { suffix: 'reports', label: 'Reports' },
+  { suffix: 'invoicing', label: 'Invoicing' },
 ] as const;
 
 const inspectorNav = [

@@ -23,6 +23,7 @@ import {
 } from '../lib/jobs';
 import { JobCertBadges } from '../components/jobs/JobCertBadges';
 import { EmailInspectorButton } from '../components/jobs/EmailInspectorButton';
+import { JobTimesheetPrintPanel } from '../components/timesheets/JobTimesheetPrintPanel';
 import { formatMoney } from '../lib/money';
 import { useOptionalDepartment } from '../context/DepartmentContext';
 
@@ -403,6 +404,20 @@ export function JobDetailPage() {
           onChanged={load}
         />
       )}
+
+      {['Coordinator', 'Manager', 'Admin', 'Finance'].includes(user?.role ?? '') &&
+        (job.status === 'Active' ||
+          job.status === 'Closed' ||
+          job.status === 'Completed' ||
+          job.status === 'PendingAcceptance') && (
+          <JobTimesheetPrintPanel
+            jobId={job.id}
+            jobRef={job.ref}
+            startDate={job.startDate}
+            endDate={job.endDate}
+            assignments={job.assignments}
+          />
+        )}
 
       {(job.status === 'Active' || job.status === 'PendingAcceptance') &&
         myAssignment &&

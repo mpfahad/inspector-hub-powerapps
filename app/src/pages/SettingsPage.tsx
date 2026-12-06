@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type AppUserAccount, type Department } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { InvoiceTrackerSettings } from '../components/settings/InvoiceTrackerSettings';
+import { TimesheetDocsSettings } from '../components/settings/TimesheetDocsSettings';
 
-const ROLES = ['Admin', 'Manager', 'Coordinator'] as const;
+const ROLES = ['Admin', 'Manager', 'Coordinator', 'Finance'] as const;
 
 function randomTempPassword() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -461,6 +463,9 @@ export function SettingsPage() {
           Manage departments, users, roles, and temporary passwords.
         </p>
       </div>
+
+      <TimesheetDocsSettings />
+      <InvoiceTrackerSettings />
 
       {passwordExport.length > 0 && (
         <div className="rounded-lg border border-teal/30 bg-teal/5 px-4 py-3 text-sm space-y-2">

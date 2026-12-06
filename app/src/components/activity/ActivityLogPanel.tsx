@@ -29,9 +29,9 @@ type DayRow = {
 const emptyForm = {
   logDate: new Date().toISOString().slice(0, 10),
   hours: '8',
-  productiveHours: '7.2',
+  productiveHours: '8',
   narrative: '',
-  qualityScore: '90',
+  qualityScore: '100',
 };
 
 function addDays(iso: string, days: number) {
@@ -56,11 +56,12 @@ function eachDateInclusive(from: string, to: string): string[] {
   return out;
 }
 
-function productiveFromHours(hours: string, qualityPct = '90') {
+/** CM-054: default productive = 100% of hours; quality % still scales when edited. */
+function productiveFromHours(hours: string, qualityPct = '100') {
   const n = Number(hours);
   const q = Number(qualityPct);
   if (!Number.isFinite(n) || n <= 0) return '0';
-  const pct = Number.isFinite(q) ? Math.min(100, Math.max(0, q)) / 100 : 0.9;
+  const pct = Number.isFinite(q) ? Math.min(100, Math.max(0, q)) / 100 : 1;
   return (Math.round(n * pct * 10) / 10).toString();
 }
 
@@ -86,7 +87,7 @@ export function ActivityLogPanel({
   const [rangeFrom, setRangeFrom] = useState(defaultFrom || emptyForm.logDate);
   const [rangeTo, setRangeTo] = useState(defaultTo || emptyForm.logDate);
   const [defaultHours, setDefaultHours] = useState(hoursSeed);
-  const [defaultQuality, setDefaultQuality] = useState('90');
+  const [defaultQuality, setDefaultQuality] = useState('100');
   const [sharedNarrative, setSharedNarrative] = useState('');
   const [rows, setRows] = useState<DayRow[]>([]);
 
@@ -105,7 +106,7 @@ export function ActivityLogPanel({
   useEffect(() => {
     const h = String(defaultDailyHours > 0 ? defaultDailyHours : 8);
     setDefaultHours(h);
-    setForm((f) => ({ ...f, hours: h, productiveHours: productiveFromHours(h, f.qualityScore || '90') }));
+    setForm((f) => ({ ...f, hours: h, productiveHours: productiveFromHours(h, f.qualityScore || '100') }));
   }, [defaultDailyHours]);
 
   const loggedKeys = useMemo(() => {

@@ -110,10 +110,13 @@ Work that created the local UAT stack (Express / Prisma / React, core jobs/plann
 |----|--------|----------------|------------:|------------------:|-------|
 | CM-045 | Under review | Inspector notify on assign (email + staff bell) | 4–6 | 200–300 | Needs SMTP; inspectors have no login |
 | CM-045 | Under review | Email inspector on assign (job ref) | 3–5 | 150–250 | SMTP; offline timesheet reminder in body |
-| CM-046 | Under review | Settings tracker upload + Finance role + per-dept invoice view + email | 12–20 | 600–1,000 | Sample tracker needed; role label Finance |
-| CM-051 | Rejected | (was) In-app DOCX timesheet / invoicing hub | 0 | 0 | Cancelled 2026-12-02 — do not build |
+| CM-046 | Implemented | Settings tracker upload + Finance role + per-dept invoice view | 4.00 | 200 | Actual (digest email deferred) |
+| CM-051 | Rejected | (was) In-app DOCX timesheet / invoicing hub | 0 | 0 | Cancelled as CM-051; see CM-056 |
 | CM-052 | Implemented | Coordinator/Manager edit inspector billable | 0.50 | 25 | Actual |
 | CM-053 | Implemented | Auto logs use job Est. hours (not 8h default) | 0.50 | 25 | Actual |
+| CM-054 | Implemented | Productive hours default 100% (not 90%) | 0.25 | 13 | Actual |
+| CM-055 | Not implemented | Report Making per-dept type + coordinator quick log | 2–4 | 100–200 | To build; client+location; cost optional |
+| CM-056 | Implemented | Job timesheet placeholders + namable DOCX/PDF + print/mailto | 5.00 | 250 | Actual |
 
 When implemented, move to the register above with **Actual** hours and refresh totals.
 
@@ -127,6 +130,9 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | CM-050 | 2026-11-30 | Dark theme planner weekends + Settings form | 0.50 | 30 | 25 | Actual |
 | CM-052 | 2026-12-06 | Coordinator billable edit | 0.50 | 30 | 25 | Actual |
 | CM-053 | 2026-12-06 | Auto logs follow Est. hours | 0.50 | 30 | 25 | Actual |
+| CM-054 | 2026-12-06 | Productive hours default 100% | 0.25 | 15 | 13 | Actual |
+| CM-046 | 2026-12-06 | Finance role + invoice tracker + dept Invoicing | 4.00 | 240 | 200 | Actual |
+| CM-056 | 2026-12-06 | Timesheet placeholders + templates + job print | 5.00 | 300 | 250 | Actual |
 
 ---
 
@@ -138,7 +144,9 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | CM-001 … CM-044 | 183.75 | **9,188 QAR** |
 | CM-047 … CM-050 | 3.50 | **175 QAR** |
 | CM-052 … CM-053 | 1.00 | **50 QAR** |
-| **Grand total (est.)** | **288.25** | **14,413 QAR** |
+| CM-054 | 0.25 | **13 QAR** |
+| CM-046 + CM-056 | 9.00 | **450 QAR** |
+| **Grand total (est.)** | **297.50** | **14,876 QAR** |
 
 ### Rounded management summary
 
@@ -166,4 +174,4 @@ Then refresh **Running totals**.
 
 ---
 
-*Last updated: 2026-12-06 (CM-053 auto-log Est. hours)*
+*Last updated: 2026-12-06 (CM-046 + CM-056 implemented)*

@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-const STAFF_ROLES = ['Coordinator', 'Manager', 'Admin'];
+const STAFF_ROLES = ['Coordinator', 'Manager', 'Admin', 'Finance'];
 
 export function StaffRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();

@@ -11,7 +11,19 @@ enum UserRole {
   Admin
   Manager
   Coordinator
+  Finance
   Inspector
+}
+
+enum InvoiceState {
+  NotInvoiced
+  Ready
+  Submitted
+  Invoiced
+  Paid
+  OnHold
+  Rejected
+  Disputed
 }
 
 /// Local email+password vs future Microsoft Entra ID (Azure AD).
@@ -265,6 +277,11 @@ model Job {
   longitude             Float?
   /// Commercial job price (USD). Copied from the price chart at assign; editable until close.
   agreedPriceUsd        Float?
+  /// CM-046: commercial invoice status from Finance tracker upload.
+  invoiceState          InvoiceState @default(NotInvoiced)
+  invoiceNo             String?
+  invoiceNotes          String?
+  invoiceUpdatedAt      DateTime?
   closingComments       String?
   completedAt           DateTime?
   completedByEmail      String?
@@ -280,6 +297,46 @@ model Job {
   activityLogs          ActivityLog[]
   timesheets            Timesheet[]
   statusHistory         JobStatusHistory[]
+}
+
+/// CM-056: named tokens coordinators put in DOCX/PDF templates (e.g. {{job_ref}}).
+model TimesheetPlaceholder {
+  id          Int      @id @default(autoincrement())
+  /// Token without braces — stored as job_ref, rendered as {{job_ref}}
+  key         String   @unique
+  label       String
+  description String?
+  sampleValue String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// CM-056: uploaded DOCX/PDF timesheet layout; fill replaces placeholders only.
+model TimesheetDocTemplate {
+  id           Int      @id @default(autoincrement())
+  name         String
+  description  String?
+  /// docx | pdf
+  format       String
+  fileName     String
+  storagePath  String
+  active       Boolean  @default(true)
+  createdByEmail String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+/// CM-046: audit of Finance tracker uploads.
+model InvoiceTrackerImport {
+  id             Int      @id @default(autoincrement())
+  fileName       String
+  uploadedByEmail String?
+  rowCount       Int      @default(0)
+  matchedCount   Int      @default(0)
+  unknownRefs    String?
+  notes          String?
+  createdAt      DateTime @default(now())
 }
 
 model JobCertRequirement {

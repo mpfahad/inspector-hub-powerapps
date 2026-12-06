@@ -215,6 +215,96 @@ export const api = {
     return `${API}/api/timesheets/report.pdf?${q}`;
   },
   timesheetPdfUrl: (id: number) => `${API}/api/timesheets/${id}/pdf`,
+
+  // CM-046 invoicing
+  invoiceJobs: (params?: { departmentId?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.departmentId) q.set('departmentId', String(params.departmentId));
+    const qs = q.toString();
+    return request<InvoiceJobRow[]>(`/api/invoicing${qs ? `?${qs}` : ''}`);
+  },
+  invoiceImports: () => request<InvoiceImportRow[]>('/api/invoicing/imports'),
+  invoiceSampleCsvUrl: () => `${API}/api/invoicing/sample.csv`,
+  uploadInvoiceTracker: (data: { fileName: string; contentBase64: string }) =>
+    request<{
+      importId: number;
+      matched: number;
+      rowCount: number;
+      unknownRefs: string[];
+      closedMarkedNotInvoiced: number;
+    }>('/api/invoicing/upload', { method: 'POST', body: JSON.stringify(data) }),
+
+  // CM-056 timesheet templates
+  timesheetPlaceholders: () => request<TimesheetPlaceholder[]>('/api/timesheet-docs/placeholders'),
+  createTimesheetPlaceholder: (data: {
+    key: string;
+    label: string;
+    description?: string | null;
+    sampleValue?: string | null;
+  }) =>
+    request<TimesheetPlaceholder>('/api/timesheet-docs/placeholders', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  deleteTimesheetPlaceholder: (id: number) =>
+    request<{ ok: boolean }>(`/api/timesheet-docs/placeholders/${id}`, { method: 'DELETE' }),
+  timesheetDocTemplates: () => request<TimesheetDocTemplate[]>('/api/timesheet-docs/templates'),
+  timesheetSampleDocxUrl: () => `${API}/api/timesheet-docs/templates/sample.docx`,
+  uploadTimesheetDocTemplate: (data: {
+    name: string;
+    description?: string | null;
+    fileName: string;
+    contentBase64: string;
+  }) =>
+    request<TimesheetDocTemplate>('/api/timesheet-docs/templates', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  deleteTimesheetDocTemplate: (id: number) =>
+    request<{ ok: boolean }>(`/api/timesheet-docs/templates/${id}`, { method: 'DELETE' }),
+  fillTimesheetDoc: async (data: {
+    jobId: number;
+    inspectorId: number;
+    templateId: number;
+    fromDate?: string;
+    toDate?: string;
+    mode: 'single' | 'per_day';
+  }) => {
+    const res = await fetch(`${API}/api/timesheet-docs/fill`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(err.error ?? 'Fill failed');
+    }
+    const ct = res.headers.get('content-type') ?? '';
+    if (ct.includes('application/json')) {
+      return (await res.json()) as {
+        files: { fileName: string; mimeType: string; base64: string }[];
+        mailtoBody: string;
+      };
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get('content-disposition') ?? '';
+    const m = /filename="([^"]+)"/.exec(cd);
+    return { blob, fileName: m?.[1] ?? 'timesheet.docx' };
+  },
+  timesheetMailtoPreview: (data: {
+    jobId: number;
+    inspectorId: number;
+    templateId: number;
+    fromDate?: string;
+    toDate?: string;
+    mode: 'single' | 'per_day';
+  }) =>
+    request<{ subject: string; body: string; fileNames: string[] }>(
+      '/api/timesheet-docs/mailto-preview',
+      { method: 'POST', body: JSON.stringify(data) }
+    ),
+
   clients: () => request<Client[]>('/api/clients'),
   createClient: (data: {
     name: string;
@@ -1261,4 +1351,50 @@ export type PriceChartData = {
     departmentName?: string;
     priceUsd: number | null;
   }[];
+};
+
+export type InvoiceJobRow = {
+  id: number;
+  ref: string;
+  title: string;
+  status: string;
+  clientName: string;
+  departmentId: number;
+  departmentName: string;
+  endDate: string;
+  invoiceState: string;
+  invoiceNo: string | null;
+  invoiceNotes: string | null;
+  invoiceUpdatedAt: string | null;
+};
+
+export type InvoiceImportRow = {
+  id: number;
+  fileName: string;
+  uploadedByEmail: string | null;
+  rowCount: number;
+  matchedCount: number;
+  unknownRefs: string | null;
+  notes: string | null;
+  createdAt: string;
+};
+
+export type TimesheetPlaceholder = {
+  id: number;
+  key: string;
+  label: string;
+  description: string | null;
+  sampleValue: string | null;
+  active: boolean;
+};
+
+export type TimesheetDocTemplate = {
+  id: number;
+  name: string;
+  description: string | null;
+  format: string;
+  fileName: string;
+  active: boolean;
+  createdByEmail: string | null;
+  createdAt: string;
 };

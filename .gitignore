@@ -11,3 +11,6 @@ server/prisma/*.db-journal
 .env
 .env.*
 !.env.example
+server/documents/
+server/vendor/
+server/tmp-extract/

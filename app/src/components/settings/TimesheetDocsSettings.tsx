@@ -68,9 +68,9 @@ export function TimesheetDocsSettings() {
       <div>
         <h2 className="font-semibold text-navy">Timesheet templates (CM-056)</h2>
         <p className="text-sm text-slate-500 mt-1">
-          Add placeholders, then upload DOCX/PDF files that contain <code className="text-xs">{'{{job_ref}}'}</code>{' '}
-          etc. Print replaces values only — layout stays yours. Sample placeholders are seeded; download a sample DOCX
-          to start.
+          Add placeholders, then upload a DOCX that contains <code className="text-xs">{'{{job_ref}}'}</code> etc.
+          Print replaces values only — layout stays yours. Sample placeholders are seeded; download a sample DOCX to
+          start. (PDF templates deferred.)
         </p>
         <a
           className="inline-block mt-2 text-sm text-amber-800 font-medium hover:underline"
@@ -128,7 +128,7 @@ export function TimesheetDocsSettings() {
           />
           <input
             type="file"
-            accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
           <button type="button" className="btn-primary" onClick={uploadTemplate}>

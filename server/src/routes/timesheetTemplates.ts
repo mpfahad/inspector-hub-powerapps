@@ -117,11 +117,11 @@ router.post('/templates', validateBody(uploadTemplateSchema), async (req, res) =
   try {
     const body = req.body as z.infer<typeof uploadTemplateSchema>;
     const lower = body.fileName.toLowerCase();
-    const format = lower.endsWith('.pdf') ? 'pdf' : lower.endsWith('.docx') ? 'docx' : null;
-    if (!format) {
-      res.status(400).json({ error: 'Only .docx or .pdf templates are supported' });
+    if (!lower.endsWith('.docx')) {
+      res.status(400).json({ error: 'Only .docx templates are supported right now' });
       return;
     }
+    const format = 'docx';
     const buffer = Buffer.from(body.contentBase64, 'base64');
     const dir = ensureDocumentsSubdir('timesheet-templates');
     const stored = safeStoredName(body.fileName, 'ts');

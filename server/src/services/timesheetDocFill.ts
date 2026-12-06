@@ -112,45 +112,14 @@ async function fillDocx(templatePath: string, values: Record<string, string>): P
   return Buffer.from(await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }));
 }
 
-async function fillPdf(templatePath: string, values: Record<string, string>): Promise<Buffer> {
-  // Optional dependency — pdf-lib may not be fully installed in constrained networks.
-  let PDFDocument: typeof import('pdf-lib').PDFDocument;
-  try {
-    ({ PDFDocument } = await import('pdf-lib'));
-  } catch {
-    throw new Error(
-      'PDF fill requires pdf-lib. Use a DOCX template for now, or install pdf-lib on the server.'
-    );
-  }
-  const raw = fs.readFileSync(templatePath);
-  const pdf = await PDFDocument.load(raw);
-  const form = pdf.getForm();
-  const fields = form.getFields();
-  if (fields.length === 0) {
-    throw new Error(
-      'This PDF has no fillable form fields. Use a DOCX template, or a PDF with form fields named like the placeholders (e.g. job_ref).'
-    );
-  }
-  for (const field of fields) {
-    const name = field.getName();
-    const key = name.replace(/^\{\{|\}\}$/g, '');
-    const value = values[key] ?? values[name];
-    if (value == null) continue;
-    try {
-      form.getTextField(name).setText(String(value));
-    } catch {
-      // non-text fields ignored
-    }
-  }
-  form.flatten();
-  return Buffer.from(await pdf.save());
-}
-
 export async function fillTimesheetDocuments(req: FillRequest): Promise<FilledFile[]> {
   const { job, inspector } = await loadJobContext(req.jobId, req.inspectorId);
   const template = await prisma.timesheetDocTemplate.findUnique({ where: { id: req.templateId } });
   if (!template || !template.active) throw new Error('Template not found');
   if (!fs.existsSync(template.storagePath)) throw new Error('Template file missing on disk');
+  if (template.format !== 'docx') {
+    throw new Error('Only DOCX templates are supported for fill/print right now');
+  }
 
   const fromDate = req.fromDate || ymd(job.startDate);
   const toDate = req.toDate || ymd(job.endDate);
@@ -212,23 +181,16 @@ export async function fillTimesheetDocuments(req: FillRequest): Promise<FilledFi
     });
   }
 
-  const ext = template.format === 'pdf' ? 'pdf' : 'docx';
-  const mime =
-    template.format === 'pdf'
-      ? 'application/pdf'
-      : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
   const out: FilledFile[] = [];
   for (const run of runs) {
     const values = baseValues(job, inspector, run.extras);
-    const buffer =
-      template.format === 'pdf'
-        ? await fillPdf(template.storagePath, values)
-        : await fillDocx(template.storagePath, values);
+    const buffer = await fillDocx(template.storagePath, values);
     const safeRef = job.ref.replace(/[^\w\-]+/g, '_');
     const safeName = inspector.name.replace(/[^\w\-]+/g, '_');
     out.push({
-      fileName: `TS_${safeRef}_${safeName}_${run.label}.${ext}`,
+      fileName: `TS_${safeRef}_${safeName}_${run.label}.docx`,
       mimeType: mime,
       buffer,
       values,

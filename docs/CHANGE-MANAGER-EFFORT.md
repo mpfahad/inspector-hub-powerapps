@@ -116,7 +116,7 @@ Work that created the local UAT stack (Express / Prisma / React, core jobs/plann
 | CM-053 | Implemented | Auto logs use job Est. hours (not 8h default) | 0.50 | 25 | Actual |
 | CM-054 | Implemented | Productive hours default 100% (not 90%) | 0.25 | 13 | Actual |
 | CM-055 | Not implemented | Report Making per-dept type + coordinator quick log | 2–4 | 100–200 | To build; client+location; cost optional |
-| CM-056 | Implemented | Job timesheet placeholders + namable DOCX/PDF + print/mailto | 5.00 | 250 | Actual |
+| CM-056 | Implemented | Job timesheet placeholders + namable DOCX + print/mailto | 5.00 | 250 | Actual; PDF deferred |
 
 When implemented, move to the register above with **Actual** hours and refresh totals.
 

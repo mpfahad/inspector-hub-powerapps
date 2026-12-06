@@ -16,13 +16,13 @@
 
 ### CM-056
 - Placeholder registry (sample keys seeded; staff can add more)
-- Multiple namable DOCX/PDF templates (upload in Settings)
+- Multiple namable DOCX templates (upload in Settings; PDF deferred)
 - Sample DOCX with `{{placeholders}}`
 - Job detail: print/download + mailto (download files, then Outlook attach)
 - Modes: one sheet for date range, or one sheet per day (same inspector)
 
 ### Fidelity
-DOCX fill replaces `{{token}}` text inside the uploaded package XML only. PDF fill requires AcroForm field names matching placeholder keys (and `pdf-lib`).
+DOCX fill replaces `{{token}}` text inside the uploaded package XML only.
 
 ---
 

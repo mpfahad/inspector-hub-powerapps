@@ -49,6 +49,18 @@ export async function promoteAssignedJobsToActive() {
   }
 
   await autoCloseJobsPastEndDate();
+
+  // CM-053: refresh auto-logged hours to match estimatedHours (fixes rows created under old 8h default)
+  const openForLogs = await prisma.job.findMany({
+    where: {
+      status: { in: ['Active', 'PendingAcceptance'] },
+      assignments: { some: { status: { in: ['Accepted', 'Active', 'PendingAcceptance'] } } },
+    },
+    select: { id: true },
+  });
+  for (const job of openForLogs) {
+    await ensureAutoActivityLogs(job.id);
+  }
 }
 
 /**
@@ -70,6 +82,8 @@ export async function autoCloseJobsPastEndDate() {
   });
 
   for (const job of due) {
+    // Ensure schedule logs exist / match estimated hours before closing
+    await ensureAutoActivityLogs(job.id);
     await prisma.job.update({
       where: { id: job.id },
       data: {
@@ -590,6 +604,9 @@ export async function completeJob(
       });
     }
   }
+
+  // CM-053: sync schedule auto-logs to Est. hours before closing
+  await ensureAutoActivityLogs(jobId);
 
   await prisma.job.update({
     where: { id: jobId },

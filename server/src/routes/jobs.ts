@@ -10,6 +10,7 @@ import {
   removeAssignmentFromTeam,
   runJobAssessment,
 } from '../services/jobWorkflow.js';
+import { ensureAutoActivityLogs } from '../services/autoActivityLogs.js';
 import { listAssignCandidates } from '../services/assignCandidates.js';
 import { recordAudit } from '../services/audit.js';
 import { certSummaryForJob } from '../services/jobCerts.js';
@@ -477,6 +478,17 @@ router.put('/:id', requireRole(...STAFF_ROLES), validateBody(updateJobSchema), a
       fields: Object.keys(body),
     },
   });
+
+  // CM-053: keep auto-logged hours in sync when Est. hours / dates / rate change
+  if (
+    body.estimatedHours !== undefined ||
+    body.endDate !== undefined ||
+    body.startDate !== undefined ||
+    body.rateBasis !== undefined
+  ) {
+    await ensureAutoActivityLogs(jobId);
+  }
+
   const fresh = await prisma.job.findUnique({ where: { id: jobId }, include: jobInclude });
   res.json(redactEmployeeCost(withCertSummary(fresh ?? job), req.user!.role));
 });

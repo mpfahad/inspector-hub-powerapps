@@ -113,6 +113,7 @@ Work that created the local UAT stack (Express / Prisma / React, core jobs/plann
 | CM-046 | Under review | Settings tracker upload + Finance role + per-dept invoice view + email | 12–20 | 600–1,000 | Sample tracker needed; role label Finance |
 | CM-051 | Rejected | (was) In-app DOCX timesheet / invoicing hub | 0 | 0 | Cancelled 2026-12-02 — do not build |
 | CM-052 | Implemented | Coordinator/Manager edit inspector billable | 0.50 | 25 | Actual |
+| CM-053 | Implemented | Auto logs use job Est. hours (not 8h default) | 0.50 | 25 | Actual |
 
 When implemented, move to the register above with **Actual** hours and refresh totals.
 
@@ -124,6 +125,8 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | CM-048 | 2026-11-30 | Dark theme (Asset Manager parity) | 0.75 | 45 | 38 | Actual |
 | CM-049 | 2026-11-30 | Inspectors dept-tab snap-back + UI audit | 0.75 | 45 | 38 | Actual |
 | CM-050 | 2026-11-30 | Dark theme planner weekends + Settings form | 0.50 | 30 | 25 | Actual |
+| CM-052 | 2026-12-06 | Coordinator billable edit | 0.50 | 30 | 25 | Actual |
+| CM-053 | 2026-12-06 | Auto logs follow Est. hours | 0.50 | 30 | 25 | Actual |
 
 ---
 
@@ -134,7 +137,8 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | Foundation (FOUND-001) | 100.00 | **5,000 QAR** |
 | CM-001 … CM-044 | 183.75 | **9,188 QAR** |
 | CM-047 … CM-050 | 3.50 | **175 QAR** |
-| **Grand total (est.)** | **287.25** | **14,363 QAR** |
+| CM-052 … CM-053 | 1.00 | **50 QAR** |
+| **Grand total (est.)** | **288.25** | **14,413 QAR** |
 
 ### Rounded management summary
 
@@ -162,4 +166,4 @@ Then refresh **Running totals**.
 
 ---
 
-*Last updated: 2026-11-30 (CM-050 dark polish)*
+*Last updated: 2026-12-06 (CM-053 auto-log Est. hours)*

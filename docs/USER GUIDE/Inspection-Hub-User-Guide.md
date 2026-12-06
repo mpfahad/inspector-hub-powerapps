@@ -19,7 +19,7 @@
 
 | Your role | You can… |
 |-----------|----------|
-| **Coordinator** | Run jobs, assign people, job types, inspectors, leave, competency, reports |
+| **Coordinator** | Run jobs, assign people, job types, inspectors, leave, competency, reports; edit inspector **day rate / billable** |
 | **Manager** | Same as Coordinator, plus leave approval / oversight |
 | **Admin** | Everything above + **Settings** (users & departments) + employee **CTC / cost** |
 
@@ -146,6 +146,7 @@ Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 - **Mark inactive** — keeps history, leaves the assignable pool.  
 - **Delete** — only if there is no job history; blocked while they have **open** assignments.  
 - Manage certifications.  
+- **Day rate / billable** — Coordinators and Managers can **view and edit** on the profile.  
 - **CTC / daily cost** — **Admin only**.
 
 ---
@@ -185,7 +186,7 @@ Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 
 - Always **pick a department** first — work is scoped to that workspace.  
 - On-screen money is **QAR**.  
-- **Price** = commercial job price. **CTC** = employee cost (Admin only).  
+- **Price** = commercial job price. **Billable** = inspector day rate (staff can edit). **CTC** = employee cost (Admin only).  
 - Assign → **Active**. Complete → **Closed**.  
 - Inspectors have **no login**.  
 - Theme preference (Light/Dark) is saved in your browser.

@@ -757,42 +757,71 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
       );
     });
 
-    router.put('/:id/costs', requireRole('Admin'), validateBody(inspectorCostsSchema), async (req, res) => {
-      const inspectorId = Number(req.params.id);
-      const { dailyCostUsd, dailyBillableUsd } = req.body as {
-        dailyCostUsd: number;
-        dailyBillableUsd: number;
-      };
-      const inspector = await prisma.inspector.findUnique({ where: { id: inspectorId } });
-      if (!inspector) {
-        res.status(404).json({ error: 'Inspector not found' });
-        return;
-      }
+    /** Staff may update billable/day rate; CTC remains Admin-only (CM-052). */
+    router.put('/:id/costs', requireRole(...staffRoles), validateBody(inspectorCostsSchema), async (req, res) => {
+      try {
+        const inspectorId = Number(req.params.id);
+        const body = req.body as {
+          dailyCostUsd?: number;
+          dailyBillableUsd: number;
+        };
+        const inspector = await prisma.inspector.findUnique({ where: { id: inspectorId } });
+        if (!inspector) {
+          res.status(404).json({ error: 'Inspector not found' });
+          return;
+        }
+        assertCanAccessDepartment(req.user!, inspector.departmentId);
 
-      const updated = await prisma.inspector.update({
-        where: { id: inspectorId },
-        data: { dailyCostUsd, dailyBillableUsd },
-      });
-      const history = await prisma.inspectorCostHistory.create({
-        data: {
-          inspectorId,
-          dailyCostUsd,
-          dailyBillableUsd,
-          changedByEmail: req.user?.email,
-        },
-      });
-      await recordAudit({
-        userId: req.user!.id,
-        action: 'Inspector.CostsUpdate',
-        entityType: 'Inspector',
-        entityId: inspectorId,
-        payload: { dailyCostUsd, dailyBillableUsd },
-      });
-      res.json({
-        dailyCostUsd: updated.dailyCostUsd,
-        dailyBillableUsd: updated.dailyBillableUsd,
-        history,
-      });
+        const admin = isAdmin(req.user!.role);
+        if (admin && body.dailyCostUsd == null) {
+          res.status(400).json({ error: 'Daily CTC is required for Admin updates' });
+          return;
+        }
+        if (!admin && body.dailyCostUsd != null) {
+          res.status(403).json({ error: 'Only Admin may change Daily CTC' });
+          return;
+        }
+
+        const dailyBillableUsd = body.dailyBillableUsd;
+        const dailyCostUsd = admin ? (body.dailyCostUsd as number) : inspector.dailyCostUsd;
+
+        const updated = await prisma.inspector.update({
+          where: { id: inspectorId },
+          data: admin
+            ? { dailyCostUsd: dailyCostUsd!, dailyBillableUsd }
+            : { dailyBillableUsd },
+        });
+        const history = await prisma.inspectorCostHistory.create({
+          data: {
+            inspectorId,
+            dailyCostUsd: updated.dailyCostUsd,
+            dailyBillableUsd: updated.dailyBillableUsd,
+            changedByEmail: req.user?.email,
+          },
+        });
+        await recordAudit({
+          userId: req.user!.id,
+          action: admin ? 'Inspector.CostsUpdate' : 'Inspector.BillableUpdate',
+          entityType: 'Inspector',
+          entityId: inspectorId,
+          payload: {
+            dailyBillableUsd: updated.dailyBillableUsd,
+            ...(admin ? { dailyCostUsd: updated.dailyCostUsd } : {}),
+          },
+        });
+        res.json(
+          withoutCostFields(
+            {
+              dailyCostUsd: updated.dailyCostUsd,
+              dailyBillableUsd: updated.dailyBillableUsd,
+              history,
+            },
+            admin
+          )
+        );
+      } catch (err) {
+        sendRouteError(res, err, 'Forbidden');
+      }
     });
 
     router.put('/:id/qe-approved', requireRole(...staffRoles), validateBody(inspectorQeApprovedSchema), async (req, res) => {

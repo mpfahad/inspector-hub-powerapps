@@ -78,7 +78,8 @@ Living register of change requests for **Inspector Resource Planning & Productiv
 | CM-048 | 2026-11-30 | **Dark theme** same as Asset Manager — Light/Dark toggle, persisted preference, cream/amber dark palette. | Stakeholder | Implemented | 2026-11-30: `data-theme` + `ihPortalTheme` localStorage; FOUC script; CSS tokens matching Asset Manager dark stone/amber; ThemeToggle in AppShell + Login; Tailwind brand colors via CSS vars; utility remaps for slate/white/amber under dark. |
 | CM-049 | 2026-11-30 | **Inspectors dept tabs** snap back to Lifting on first click; UI audit of dept filter UX. | Stakeholder | Implemented | 2026-11-30: Root cause — workspace `contextDept` effect overwrote tab/`?dept=` selection. Tabs now navigate `/d/{code}/inspectors` (single source of truth with sidebar). Removed duplicate Department dropdown + All pill; hide HOLD; fix Departments “View inspectors” link; amber active tab (dark-safe). |
 | CM-050 | 2026-11-30 | Dark theme polish: planner weekend columns bright white; Settings add-user panel + dept chips washed out. | Stakeholder | Implemented | 2026-11-30: Remap slate opacity utilities; `planner-weekend` + `settings-panel` tokens; dept chips always visible (disabled when All); default All off; require ≥1 dept. |
-| CM-051 | 2026-12-02 | **Timesheets & Invoicing hub** (in-app DOCX templates, dual types, timesheet-ref invoicing, auto job flag from timesheets). | Stakeholder | Rejected | **2026-12-02: Cancelled.** Commercial timesheets are offline (inspector → coordinator → accounts). Replaced by revised **CM-045** + **CM-046** (assign email + job-ref tracker upload). No CM-052 was created. |
+| CM-051 | 2026-12-02 | **Timesheets & Invoicing hub** (in-app DOCX templates, dual types, timesheet-ref invoicing, auto job flag from timesheets). | Stakeholder | Rejected | **2026-12-02: Cancelled.** Commercial timesheets are offline (inspector → coordinator → accounts). Replaced by revised **CM-045** + **CM-046** (assign email + job-ref tracker upload). |
+| CM-052 | 2026-12-06 | **Coordinators/Managers can edit inspector day rate / billable** on the inspector profile (they could already view it). CTC stays Admin-only. | Stakeholder | Implemented | 2026-12-06: `PUT /api/inspectors/:id/costs` opened to staff for billable only + dept ACL; Admin still sets CTC+billable; Inspector detail form for Coordinators. |
 
 ---
 
@@ -91,4 +92,4 @@ Living register of change requests for **Inspector Resource Planning & Productiv
 
 ---
 
-*Last updated: 2026-12-02 (User Guide rewrite; CM-045/046 still Under review)*
+*Last updated: 2026-12-06 (CM-052 Coordinator billable edit)*

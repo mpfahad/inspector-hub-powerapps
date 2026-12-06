@@ -393,11 +393,17 @@ export const api = {
     }),
   deleteInspectorCert: (inspectorId: number, certId: number) =>
     request<{ ok: boolean }>(`/api/inspectors/${inspectorId}/certs/${certId}`, { method: 'DELETE' }),
-  updateInspectorCosts: (inspectorId: number, data: { dailyCostUsd: number; dailyBillableUsd: number }) =>
-    request<{ dailyCostUsd: number; dailyBillableUsd: number }>(`/api/inspectors/${inspectorId}/costs`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    }),
+  updateInspectorCosts: (
+    inspectorId: number,
+    data: { dailyCostUsd?: number; dailyBillableUsd: number }
+  ) =>
+    request<{ dailyCostUsd?: number | null; dailyBillableUsd: number | null }>(
+      `/api/inspectors/${inspectorId}/costs`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }
+    ),
   updateInspectorQeApproved: (inspectorId: number, qeApproved: boolean) =>
     request<{ id: number; qeApproved: boolean }>(`/api/inspectors/${inspectorId}/qe-approved`, {
       method: 'PUT',

@@ -98,6 +98,8 @@ export function InspectorDetailPage() {
   const deptCtx = useOptionalDepartment();
   const canManageCerts = ['Coordinator', 'Manager', 'Admin'].includes(user?.role ?? '');
   const isAdminUser = user?.role === 'Admin';
+  /** Coordinators/Managers edit billable; Admin also edits CTC. */
+  const canEditBillable = ['Coordinator', 'Manager', 'Admin'].includes(user?.role ?? '');
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
@@ -381,23 +383,27 @@ export function InspectorDetailPage() {
           )}
         </div>
 
-        {isAdminUser && (
+        {canEditBillable && (
           <div className="mt-6 pt-4 border-t border-slate-100 space-y-3">
-            <h3 className="text-sm font-semibold text-navy">Update CTC & billable (Admin)</h3>
+            <h3 className="text-sm font-semibold text-navy">
+              {isAdminUser ? 'Update CTC & billable' : 'Update day rate / billable'}
+            </h3>
             <p className="text-xs text-slate-500">
-              CTC is Admin-only. Billable is the commercial day rate used on jobs when no job-type price is set.
+              Billable is the commercial day rate used when assigning. CTC (employee cost) stays Admin-only.
             </p>
-            <div className="grid sm:grid-cols-2 gap-3 max-w-lg">
-              <div>
-                <label className="text-xs text-slate-500">Daily CTC (QAR)</label>
-                <input
-                  className="input mt-1"
-                  type="number"
-                  min="0"
-                  value={costForm.dailyCostUsd}
-                  onChange={(e) => setCostForm((f) => ({ ...f, dailyCostUsd: e.target.value }))}
-                />
-              </div>
+            <div className={`grid gap-3 max-w-lg ${isAdminUser ? 'sm:grid-cols-2' : ''}`}>
+              {isAdminUser && (
+                <div>
+                  <label className="text-xs text-slate-500">Daily CTC (QAR)</label>
+                  <input
+                    className="input mt-1"
+                    type="number"
+                    min="0"
+                    value={costForm.dailyCostUsd}
+                    onChange={(e) => setCostForm((f) => ({ ...f, dailyCostUsd: e.target.value }))}
+                  />
+                </div>
+              )}
               <div>
                 <label className="text-xs text-slate-500">Day rate / billable (QAR)</label>
                 <input
@@ -416,24 +422,40 @@ export function InspectorDetailPage() {
               disabled={savingCost}
               onClick={async () => {
                 setCostError('');
-                const dailyCostUsd = Number(costForm.dailyCostUsd);
                 const dailyBillableUsd = Number(costForm.dailyBillableUsd);
-                if (!Number.isFinite(dailyCostUsd) || !Number.isFinite(dailyBillableUsd)) {
-                  setCostError('Enter valid QAR amounts.');
+                if (!Number.isFinite(dailyBillableUsd)) {
+                  setCostError('Enter a valid billable amount (QAR).');
+                  return;
+                }
+                if (isAdminUser) {
+                  const dailyCostUsd = Number(costForm.dailyCostUsd);
+                  if (!Number.isFinite(dailyCostUsd)) {
+                    setCostError('Enter a valid CTC amount (QAR).');
+                    return;
+                  }
+                  setSavingCost(true);
+                  try {
+                    await api.updateInspectorCosts(inspector.id, { dailyCostUsd, dailyBillableUsd });
+                    await load();
+                  } catch (err) {
+                    setCostError(err instanceof Error ? err.message : 'Could not save costs');
+                  } finally {
+                    setSavingCost(false);
+                  }
                   return;
                 }
                 setSavingCost(true);
                 try {
-                  await api.updateInspectorCosts(inspector.id, { dailyCostUsd, dailyBillableUsd });
+                  await api.updateInspectorCosts(inspector.id, { dailyBillableUsd });
                   await load();
                 } catch (err) {
-                  setCostError(err instanceof Error ? err.message : 'Could not save costs');
+                  setCostError(err instanceof Error ? err.message : 'Could not save billable rate');
                 } finally {
                   setSavingCost(false);
                 }
               }}
             >
-              {savingCost ? 'Saving…' : 'Save rates'}
+              {savingCost ? 'Saving…' : isAdminUser ? 'Save rates' : 'Save billable rate'}
             </button>
           </div>
         )}

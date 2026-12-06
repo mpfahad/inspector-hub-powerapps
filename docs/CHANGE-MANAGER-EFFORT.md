@@ -112,6 +112,7 @@ Work that created the local UAT stack (Express / Prisma / React, core jobs/plann
 | CM-045 | Under review | Email inspector on assign (job ref) | 3–5 | 150–250 | SMTP; offline timesheet reminder in body |
 | CM-046 | Under review | Settings tracker upload + Finance role + per-dept invoice view + email | 12–20 | 600–1,000 | Sample tracker needed; role label Finance |
 | CM-051 | Rejected | (was) In-app DOCX timesheet / invoicing hub | 0 | 0 | Cancelled 2026-12-02 — do not build |
+| CM-052 | Implemented | Coordinator/Manager edit inspector billable | 0.50 | 25 | Actual |
 
 When implemented, move to the register above with **Actual** hours and refresh totals.
 

@@ -156,8 +156,9 @@ export const cancelJobSchema = z.object({
   note: z.string().trim().min(5).max(2000),
 });
 
+/** Billable required. CTC optional — only Admin may set/change CTC (CM-013 / CM-052). */
 export const inspectorCostsSchema = z.object({
-  dailyCostUsd: z.coerce.number().finite().nonnegative().max(1_000_000),
+  dailyCostUsd: z.coerce.number().finite().nonnegative().max(1_000_000).optional(),
   dailyBillableUsd: z.coerce.number().finite().nonnegative().max(1_000_000),
 });
 

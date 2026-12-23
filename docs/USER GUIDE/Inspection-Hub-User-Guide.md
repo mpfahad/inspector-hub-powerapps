@@ -19,7 +19,7 @@
 
 | Your role | You can… |
 |-----------|----------|
-| **Coordinator** | Run jobs, assign people, job types, inspectors, leave, competency, reports; edit inspector **day rate / billable** |
+| **Coordinator** | Run jobs, assign people, job types, inspectors, leave, competency, reports; schedule from the Planner |
 | **Manager** | Same as Coordinator, plus leave approval / oversight |
 | **Admin** | Everything above + **Settings** (users & departments) + employee **CTC / cost** |
 
@@ -73,7 +73,7 @@ Also on the left:
 
 On **Jobs**, the page order is:
 
-1. Filters — **All / New / Active / Completed**  
+1. Filters — **All / New / Active / Completed / Cancelled**  
 2. **Board** or **List**  
 3. **Map** (under the board)  
 4. Optional **timesheet** helper at the bottom (not the commercial invoice process)
@@ -86,7 +86,9 @@ On **Jobs**, the page order is:
    - Est. hours ≈ **default hours × calendar days × inspectors** (you can edit).  
    - Day jobs use **day rate**; hourly jobs use **hour rate**.  
 4. Fill client, dates, location, priority.  
-5. **Assign later** (job stays Proposed) or **Assign now** (fill inspector rows → job becomes Active).  
+   - **Location** — pick from the list (type to filter) or type your own; **+ Add “…” to the list** saves a new place for everyone.  
+   - Under **Job end**, a hint shows the number of days (start and end included). Board cards show it too, e.g. `2026-12-01 — 2026-12-03 · 3d`.  
+5. **Assign later** (job stays Proposed) or **Assign now** (fill inspector rows → job becomes Active). In each **Inspector** field, type to search by name or employee number; **This department** inspectors are listed first, then **Other departments**.  
 6. Save.
 
 ### On the job
@@ -98,7 +100,8 @@ On **Jobs**, the page order is:
 - **Activity logs** — created automatically for the assignment window; you can still edit.  
 - **Mark complete** — confirm **Price**. Employee CTC is **not** shown here (Admin only, elsewhere).  
 - Assign → job is **Active** (no “accept” step for the inspector).  
-- Complete → job is **Closed**.
+- Complete → job is **Closed**.  
+- **Cancel job** — needs a reason. The job moves to the **Cancelled** column (reason shown in red, no Assign button) and does not count in utilization.
 
 ### Map
 
@@ -146,7 +149,7 @@ Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 - **Mark inactive** — keeps history, leaves the assignable pool.  
 - **Delete** — only if there is no job history; blocked while they have **open** assignments.  
 - Manage certifications.  
-- **Day rate / billable** — Coordinators and Managers can **view and edit** on the profile.  
+- Billable rates are set on the **job type**, not on the inspector.  
 - **CTC / daily cost** — **Admin only**.
 
 ---
@@ -154,7 +157,7 @@ Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 ## Competency, Planner, Leave
 
 - **Competency** — click a matrix cell to add or update cert dates.  
-- **Planner** — booking bars; half-day work shows as a **half-width** bar.  
+- **Planner** — booking bars; half-day work shows as a **half-width** bar. Click an inspector’s day (or drag across days) to **Quick schedule**: add them to an open job or create a short job for those dates. You are warned about double bookings and leave.  
 - **Leave** — keep leave accurate so Planner and capacity stay trustworthy.
 
 ---
@@ -173,11 +176,17 @@ Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 - Give department access (or leave blank for all departments).  
 - Bulk import; temporary passwords are shown once for export.
 
+### Job locations
+
+- The list behind the **Location** field on jobs.  
+- **Add location**, **Rename**, **Hide** (stays on old jobs, leaves the pick-list) or **Delete**.
+
 ---
 
 ## Reports
 
 - Activity, performance, overdue — for the active department.  
+- **Cancelled jobs** — a scorecard tile and a card listing each cancelled job with dates, who cancelled and the reason.  
 - **Cost & margin** — Admin only (job **Price** vs cost).
 
 ---
@@ -186,7 +195,7 @@ Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 
 - Always **pick a department** first — work is scoped to that workspace.  
 - On-screen money is **QAR**.  
-- **Price** = commercial job price. **Billable** = inspector day rate (staff can edit). **CTC** = employee cost (Admin only).  
+- **Price** = commercial job price. **Billable rate** = set on the job type; job Price is the team total. **CTC** = employee cost (Admin only).  
 - Assign → **Active**. Complete → **Closed**.  
 - Inspectors have **no login**.  
 - Theme preference (Light/Dark) is saved in your browser.

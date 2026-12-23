@@ -130,6 +130,15 @@ model Client {
   jobs      Job[]
 }
 
+/// CM-059: pick-list for Job.location (free text still stored on the job).
+model Location {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
 model Inspector {
   id             Int             @id @default(autoincrement())
   employeeNo     String          @unique

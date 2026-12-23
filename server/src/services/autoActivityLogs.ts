@@ -56,6 +56,14 @@ export function hoursPerDayForAutoLog(job: {
   return defaultHoursForJob(job.rateBasis, job.jobType, 8);
 }
 
+/** CM-062: on cancel, drop schedule auto-logs nobody edited (manual entries are kept). */
+export async function removeUntouchedAutoLogs(jobId: number): Promise<number> {
+  const res = await prisma.activityLog.deleteMany({
+    where: { jobId, narrative: AUTO_NARRATIVE },
+  });
+  return res.count;
+}
+
 /**
  * CM-036: when a job is Active with assignees, ensure one activity row per
  * inspector per calendar day in their mob→demob window (skip days that already exist).

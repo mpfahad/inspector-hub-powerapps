@@ -80,6 +80,13 @@ export const SAMPLE_GEOCODES: Record<string, { latitude: number; longitude: numb
   'al khor': { latitude: 25.6804, longitude: 51.4969 },
   alkhor: { latitude: 25.6804, longitude: 51.4969 },
   dukhan: { latitude: 25.4244, longitude: 50.7822 },
+  'new industrial area': { latitude: 25.155, longitude: 51.405 },
+  'ras abu fontas': { latitude: 25.205, longitude: 51.62 },
+  'umm salal': { latitude: 25.41, longitude: 51.405 },
+  zikreet: { latitude: 25.485, longitude: 50.845 },
+  'birkat al awamer': { latitude: 25.1, longitude: 51.41 },
+  'al zubarah': { latitude: 25.98, longitude: 51.03 },
+  'halul island': { latitude: 25.67, longitude: 52.41 },
   // Legacy US demo keys → remap to Qatar counterparts when resolving old rows
   houston: { latitude: 25.2854, longitude: 51.531 },
   phoenix: { latitude: 25.9128, longitude: 51.5431 },
@@ -100,7 +107,9 @@ export const LEGACY_US_LOCATION_TO_QATAR: Record<string, string> = {
 export function geocodeSampleLocation(location?: string | null) {
   const key = normalizeLocation(location);
   if (!key) return null;
-  return SAMPLE_GEOCODES[key] ?? null;
+  // "Mesaieed (MIC)" → "mesaieed"
+  const bare = key.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  return SAMPLE_GEOCODES[key] ?? SAMPLE_GEOCODES[bare] ?? null;
 }
 
 export function qatarLocationForLegacy(location?: string | null): string | null {

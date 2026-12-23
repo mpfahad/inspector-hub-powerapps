@@ -15,6 +15,7 @@ import { progressFromJob } from '../../lib/jobProgress';
 import { JobTimingBadge } from './JobProgressPanel';
 import { JobCertBadges } from './JobCertBadges';
 import { EmailInspectorButton } from './EmailInspectorButton';
+import { inclusiveDays } from './TeamSlotsEditor';
 import { useOptionalDepartment } from '../../context/DepartmentContext';
 
 function jobHref(job: Job, deptPath?: (suffix?: string) => string) {
@@ -35,7 +36,9 @@ export function JobBoardCard({ job, onAssign, onReassign }: CardProps) {
   const cross = crossDeptLabel(job);
   const progress = progressFromJob(job);
   const showTiming = job.status === 'Active' && (progress.timing === 'overdue' || progress.timing === 'in_progress');
-  const unassigned = isUnassignedJob(job);
+  const cancelled = job.status === 'Cancelled';
+  const cancelRow = cancelled ? job.statusHistory?.find((h) => h.toStatus === 'Cancelled') : undefined;
+  const unassigned = !cancelled && isUnassignedJob(job);
   const openAsg = currentAssignment(job);
   const team = openAssignments(job);
   const canManageTeam =
@@ -60,11 +63,17 @@ export function JobBoardCard({ job, onAssign, onReassign }: CardProps) {
           {job.requiresQeApproval && <span className="text-amber-700"> · Prefers QE</span>}
         </p>
         <JobCertBadges summary={job.certSummary} compact />
+        {cancelled && (
+          <p className="text-xs text-red-700 mt-2 line-clamp-2" title={cancelRow?.note ?? undefined}>
+            Cancelled{cancelRow ? ` ${cancelRow.createdAt.slice(0, 10)}` : ''}
+            {cancelRow?.note ? `: ${cancelRow.note}` : ''}
+          </p>
+        )}
       </Link>
 
       <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 text-xs gap-2">
         <span className="text-slate-400 shrink-0">
-          {job.startDate.slice(0, 10)} — {job.endDate.slice(0, 10)}
+          {job.startDate.slice(0, 10)} — {job.endDate.slice(0, 10)} · {inclusiveDays(job.startDate, job.endDate)}d
         </span>
         {assigned ? (
           <span
@@ -77,7 +86,7 @@ export function JobBoardCard({ job, onAssign, onReassign }: CardProps) {
             {cross && <span className="block text-[10px] font-normal text-amber-700">{cross}</span>}
           </span>
         ) : (
-          <span className="text-slate-400">Unassigned</span>
+          <span className="text-slate-400">{cancelled ? '—' : 'Unassigned'}</span>
         )}
       </div>
 

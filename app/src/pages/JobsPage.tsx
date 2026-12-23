@@ -131,6 +131,7 @@ function StaffJobsBoard() {
       ...data.columns.new,
       ...data.columns.active,
       ...data.columns.completed,
+      ...(data.columns.cancelled ?? []),
     ].filter((job, i, arr) => arr.findIndex((j) => j.id === job.id) === i);
     if (!department) return merged;
     return merged.filter((j) => j.department.id === department.id || j.department.code === department.code);
@@ -146,12 +147,10 @@ function StaffJobsBoard() {
   }, [allJobs, filter, search]);
 
   const scopedCounts = useMemo(() => {
-    const base = { total: allJobs.length, new: 0, active: 0, completed: 0 };
+    const base = { total: allJobs.length, new: 0, active: 0, completed: 0, cancelled: 0 };
     for (const j of allJobs) {
       const s = stageForJob(j);
-      if (s === 'new') base.new += 1;
-      if (s === 'active') base.active += 1;
-      if (s === 'completed') base.completed += 1;
+      if (s !== 'all') base[s] += 1;
     }
     return base;
   }, [allJobs]);

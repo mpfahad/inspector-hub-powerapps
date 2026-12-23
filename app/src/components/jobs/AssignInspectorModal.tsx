@@ -176,6 +176,7 @@ export function AssignInspectorModal({ job, open, onClose, onAssigned }: Props) 
                   Math.round((job.estimatedHours ?? 40) / Math.max(1, need))
                 )}
                 jobTypeRate={rateForJobBasis(job.rateBasis, job.jobType)}
+                homeDepartmentId={job.department?.id}
               />
               <button type="button" className="btn-secondary text-sm" disabled={busy} onClick={addSlot}>
                 Add another row

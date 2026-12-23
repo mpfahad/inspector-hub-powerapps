@@ -28,6 +28,7 @@ import {
 import usersRouter from './routes/users.js';
 import invoicingRouter from './routes/invoicing.js';
 import timesheetTemplatesRouter from './routes/timesheetTemplates.js';
+import locationsRouter, { ensureDefaultLocations } from './routes/locations.js';
 import { autoCloseJobsPastEndDate, promoteAssignedJobsToActive } from './services/jobWorkflow.js';
 import { applyProductDefaults } from './services/seedDefaults.js';
 import { ensureSampleTimesheetPlaceholders } from './services/timesheetPlaceholders.js';
@@ -80,6 +81,7 @@ app.use('/api/certifications', certificationsRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/invoicing', invoicingRouter);
 app.use('/api/timesheet-docs', timesheetTemplatesRouter);
+app.use('/api/locations', locationsRouter);
 
 app.listen(PORT, () => {
   console.log(`IRPPMS API listening on http://localhost:${PORT}`);
@@ -94,6 +96,9 @@ app.listen(PORT, () => {
   });
   ensureSampleTimesheetTemplate().catch((err) => {
     console.error('Failed to seed sample timesheet template', err);
+  });
+  ensureDefaultLocations().catch((err) => {
+    console.error('Failed to seed default locations', err);
   });
   // CM-034: auto-close overdue jobs hourly (also runs inside promoteAssignedJobsToActive at boot)
   setInterval(() => {

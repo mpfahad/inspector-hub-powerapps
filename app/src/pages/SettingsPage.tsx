@@ -4,6 +4,8 @@ import { api, type AppUserAccount, type Department } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { InvoiceTrackerSettings } from '../components/settings/InvoiceTrackerSettings';
 import { TimesheetDocsSettings } from '../components/settings/TimesheetDocsSettings';
+import { PasswordRevealModal } from '../components/settings/PasswordRevealModal';
+import { LocationsSettings } from '../components/settings/LocationsSettings';
 
 const ROLES = ['Admin', 'Manager', 'Coordinator', 'Finance'] as const;
 
@@ -307,7 +309,7 @@ export function SettingsPage() {
   const resetSelectedPasswords = async () => {
     const ids = [...selected];
     if (ids.length === 0) {
-      setError('Select one or more users first.');
+      setError('Select one or more users with the checkboxes, then click Reset passwords.');
       return;
     }
     if (!window.confirm(`Generate new random passwords for ${ids.length} user(s)?`)) return;
@@ -315,6 +317,10 @@ export function SettingsPage() {
     setError('');
     try {
       const res = await api.resetUserPasswords(ids);
+      if (!res.items.length) {
+        setError('No passwords were reset (users not found).');
+        return;
+      }
       setPasswordExport(
         res.items.map((i) => ({
           email: i.email,
@@ -466,42 +472,14 @@ export function SettingsPage() {
 
       <TimesheetDocsSettings />
       <InvoiceTrackerSettings />
+      <LocationsSettings />
 
-      {passwordExport.length > 0 && (
-        <div className="rounded-lg border border-teal/30 bg-teal/5 px-4 py-3 text-sm space-y-2">
-          <p className="font-medium text-navy">
-            Temporary passwords ready — copy or export now (not stored in plain text after this).
-          </p>
-          <div className="overflow-x-auto max-h-48">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="text-left text-slate-500">
-                  <th className="pr-3 py-1">Email</th>
-                  <th className="pr-3 py-1">Password</th>
-                  <th className="py-1">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {passwordExport.map((r) => (
-                  <tr key={r.email} className="border-t border-teal/10">
-                    <td className="pr-3 py-1 font-mono">{r.email}</td>
-                    <td className="pr-3 py-1 font-mono font-semibold text-navy">{r.temporaryPassword}</td>
-                    <td className="py-1 text-slate-500">{r.action}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-primary text-xs" onClick={exportPasswords}>
-              Export CSV
-            </button>
-            <button type="button" className="btn-secondary text-xs" onClick={() => setPasswordExport([])}>
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
+      <PasswordRevealModal
+        open={passwordExport.length > 0}
+        items={passwordExport}
+        onClose={() => setPasswordExport([])}
+        onExportCsv={exportPasswords}
+      />
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
@@ -679,7 +657,12 @@ export function SettingsPage() {
             <button
               type="button"
               className="btn-secondary text-sm"
-              disabled={saving || selected.size === 0}
+              disabled={saving}
+              title={
+                selected.size === 0
+                  ? 'Select user checkbox(es) first'
+                  : `Reset passwords for ${selected.size} selected user(s)`
+              }
               onClick={resetSelectedPasswords}
             >
               Reset passwords ({selected.size})

@@ -25,6 +25,14 @@ export const JOB_STAGES = [
     chip: 'bg-slate-100 text-slate-500',
     statuses: ['Closed', 'Completed'],
   },
+  {
+    id: 'cancelled',
+    label: 'Cancelled',
+    description: 'Cancelled — not counted in utilization',
+    accent: 'border-red-400',
+    chip: 'bg-red-50 text-red-700',
+    statuses: ['Cancelled'],
+  },
 ] as const;
 
 export type JobStageId = (typeof JOB_STAGES)[number]['id'] | 'all';
@@ -83,6 +91,7 @@ export function isUnassignedJob(job: Job): boolean {
 }
 
 export function stageForJob(job: Job): JobStageId {
+  if (job.status === 'Cancelled') return 'cancelled';
   if (job.status === 'Closed' || job.status === 'Completed') return 'completed';
   if (job.status === 'Active' || job.status === 'PendingAcceptance') return 'active';
   if (isUnassignedJob(job)) return 'new';

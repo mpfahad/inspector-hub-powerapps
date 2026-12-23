@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type PlannerAllocation, type PlannerData } from '../lib/api';
 import { useDepartment } from '../context/DepartmentContext';
@@ -14,6 +14,7 @@ import {
   isWeekend,
   KIND_STYLES,
 } from '../lib/planner';
+import { QuickScheduleModal } from '../components/planner/QuickScheduleModal';
 
 type ViewMode = 'day' | 'week' | 'month';
 
@@ -99,8 +100,38 @@ function AllocationBar({
   );
 }
 
-function TimelineGrid({ data, deptPath }: { data: PlannerData; deptPath: (suffix?: string) => string }) {
+type PlannerRow = PlannerData['inspectors'][number];
+type DragRange = { inspectorId: number; from: string; to: string };
+
+function TimelineGrid({
+  data,
+  deptPath,
+  onPickRange,
+}: {
+  data: PlannerData;
+  deptPath: (suffix?: string) => string;
+  onPickRange: (row: PlannerRow, start: string, end: string) => void;
+}) {
   const isoList = data.days;
+  const [drag, setDrag] = useState<DragRange | null>(null);
+
+  useEffect(() => {
+    if (!drag) return;
+    const finish = () => {
+      const row = data.inspectors.find((r) => r.id === drag.inspectorId);
+      const [start, end] = drag.from <= drag.to ? [drag.from, drag.to] : [drag.to, drag.from];
+      setDrag(null);
+      if (row) onPickRange(row, start, end);
+    };
+    window.addEventListener('mouseup', finish);
+    return () => window.removeEventListener('mouseup', finish);
+  }, [drag, data.inspectors, onPickRange]);
+
+  const inDrag = (inspectorId: number, date: string) => {
+    if (!drag || drag.inspectorId !== inspectorId) return false;
+    const [a, b] = drag.from <= drag.to ? [drag.from, drag.to] : [drag.to, drag.from];
+    return date >= a && date <= b;
+  };
 
   return (
     <div className="card overflow-hidden">
@@ -148,22 +179,32 @@ function TimelineGrid({ data, deptPath }: { data: PlannerData; deptPath: (suffix
                         {row.department} · {row.utilization}% util
                       </div>
                       <div className="text-[10px] text-slate-400 tabular-nums">
-                        {row.dayBands.reduce((s, b) => s + (b.hours || 0), 0)}h booked
+                        {Math.round(row.dayBands.reduce((s, b) => s + (b.hours || 0), 0) * 10) / 10}h booked
                         {row.weeklyCapacityHrs != null ? ` / ${row.weeklyCapacityHrs}h cap` : ''}
                       </div>
                     </div>
                   </div>
                   <div
-                    className="relative grid min-h-[56px]"
+                    className="relative grid min-h-[56px] select-none"
                     style={{ gridTemplateColumns: `repeat(${data.days.length}, minmax(0, 1fr))` }}
                   >
                     {row.dayBands.map(({ date, band, hours }) => (
                       <div
                         key={date}
-                        title={`${date}: ${hours}h — ${BAND_STYLES[band].label}`}
-                        className={`h-14 border-r border-slate-100 last:border-r-0 relative ${
+                        title={`${date}: ${hours}h — ${BAND_STYLES[band].label}\nClick or drag to schedule`}
+                        onMouseDown={(e) => {
+                          if (e.button !== 0) return;
+                          e.preventDefault();
+                          setDrag({ inspectorId: row.id, from: date, to: date });
+                        }}
+                        onMouseEnter={() =>
+                          setDrag((d) => (d && d.inspectorId === row.id ? { ...d, to: date } : d))
+                        }
+                        className={`h-14 border-r border-slate-100 last:border-r-0 relative cursor-cell ${
                           isWeekend(date) ? 'planner-weekend' : ''
-                        } ${BAND_STYLES[band].cell}`}
+                        } ${BAND_STYLES[band].cell} ${
+                          inDrag(row.id, date) ? 'outline outline-2 -outline-offset-2 outline-teal bg-teal/15' : ''
+                        }`}
                       >
                         {hours > 0 && (
                           <span className="absolute bottom-0.5 inset-x-0 text-center text-[9px] font-medium text-slate-600 tabular-nums pointer-events-none z-[2]">
@@ -222,11 +263,18 @@ export function PlannerPage() {
   const [anchor, setAnchor] = useState<string | undefined>(undefined);
   const [data, setData] = useState<PlannerData | null>(null);
   const [conflictsOpen, setConflictsOpen] = useState(false);
+  const [picked, setPicked] = useState<{ row: PlannerRow; start: string; end: string } | null>(null);
+  const [scheduled, setScheduled] = useState<{ id: number; ref: string; name: string } | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!dept) return;
     api.planner({ weekStart: anchor, view, department: dept.name }).then(setData);
-  }, [anchor, view, dept?.id, dept?.name]);
+  }, [anchor, view, dept?.id, dept?.name, reload]);
+
+  const onPickRange = useCallback((row: PlannerRow, start: string, end: string) => {
+    setPicked({ row, start, end });
+  }, []);
 
   const step = VIEW_STEP[view];
 
@@ -334,7 +382,42 @@ export function PlannerPage() {
         </div>
       </div>
 
-      <TimelineGrid data={data} deptPath={deptPath} />
+      {scheduled ? (
+        <div className="rounded-lg border border-teal/30 bg-teal/10 px-4 py-2 text-sm text-navy flex flex-wrap items-center gap-2">
+          <span>
+            Scheduled {scheduled.name} on{' '}
+            <Link to={deptPath(`jobs/${scheduled.id}`)} className="font-medium text-teal hover:underline">
+              {scheduled.ref}
+            </Link>
+            .
+          </span>
+          <button type="button" className="ml-auto text-xs text-slate-500 hover:text-navy" onClick={() => setScheduled(null)}>
+            Dismiss
+          </button>
+        </div>
+      ) : (
+        <p className="text-xs text-slate-500">
+          Click an inspector’s day, or drag across several days, to schedule them on an open job or a new short job.
+        </p>
+      )}
+
+      <TimelineGrid data={data} deptPath={deptPath} onPickRange={onPickRange} />
+
+      {picked && (
+        <QuickScheduleModal
+          row={picked.row}
+          start={picked.start}
+          end={picked.end}
+          department={dept}
+          deptPath={deptPath}
+          onClose={() => setPicked(null)}
+          onScheduled={(job) => {
+            setScheduled({ ...job, name: picked.row.name });
+            setPicked(null);
+            setReload((n) => n + 1);
+          }}
+        />
+      )}
 
       {conflictsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={() => setConflictsOpen(false)}>

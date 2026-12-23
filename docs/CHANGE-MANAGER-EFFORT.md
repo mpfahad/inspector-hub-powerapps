@@ -119,13 +119,13 @@ Work that created the local UAT stack (Express / Prisma / React, core jobs/plann
 | CM-056 | Implemented | Job timesheet placeholders + namable DOCX + print/mailto | 5.00 | 250 | Actual; PDF deferred |
 | CM-057 | Deferred (future requirement) | Monthly rate basis | 3–4 | 150–200 | Parked 2026-12-23; build with CM-064 + pricing fix (~6 h with fix) |
 | CM-058 | Rejected | TPI department + job types + quals | 0 | 0 | 2026-12-23: TPI lead maintains own job types |
-| CM-059 | Approved | Location pick-list (free text allowed) | 1.5–2 | 75–100 | Admin-editable list |
-| CM-060 | Approved | Show No. of days for date range | 0.5 | 25 | |
-| CM-061 | Approved | Assign search + own dept first | 2 | 100 | Shared team-slot picker |
-| CM-062 | Approved | Cancelled count + exclude from utilization | 2–3 | 100–150 | Includes auto-log cleanup on cancel |
-| CM-063 | Approved | Quick scheduling from Planner | 6–8 | 300–400 | Click/drag free day → assign |
-| CM-064 | Under review | Unit rate billing | 4–6 | 200–300 | With CM-057 + pricing fix ≈ 8–10 h total |
-| CM-065 | Under review | Email envelope inactive for TPI | 0.5 | 25 | Plus data: inspector emails |
+| CM-059 | Implemented | Location pick-list (free text allowed) | 2.00 | 100 | Est. (planned upper bound) |
+| CM-060 | Implemented | Show No. of days for date range | 0.50 | 25 | Est. |
+| CM-061 | Implemented | Assign search + own dept first | 2.00 | 100 | Est. |
+| CM-062 | Implemented | Cancelled count + exclude from utilization | 2.50 | 125 | Est. |
+| CM-063 | Implemented | Quick scheduling from Planner | 2.00 | 100 | Actual (reused assign/create APIs; no schema change) |
+| CM-064 | Deferred (future requirement) | Unit rate billing | 4–6 | 200–300 | Parked 2026-12-23 with CM-057; pricing fix already done in CM-066 |
+| CM-065 | Rejected | Email envelope inactive for TPI | 0 | 0 | 2026-12-23: dropped by stakeholder |
 | CM-066 | Implemented | Streamline rates (job type = billable; team-total Price; report maths) | 2.50 | 125 | Actual |
 | CM-067 | Implemented | Allocated hours split across team (bug fix) | 0.75 | 38 | Actual |
 
@@ -146,6 +146,11 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | CM-056 | 2026-12-06 | Timesheet placeholders + templates + job print | 5.00 | 300 | 250 | Actual |
 | CM-066 | 2026-12-23 | Streamline rates + team-total Price + report maths | 2.50 | 150 | 125 | Actual |
 | CM-067 | 2026-12-23 | Allocated hours split across team | 0.75 | 45 | 38 | Actual |
+| CM-059 | 2026-12-23 | Location pick-list + Settings list | 2.00 | 120 | 100 | Est. |
+| CM-060 | 2026-12-23 | No. of days on forms, detail, cards | 0.50 | 30 | 25 | Est. |
+| CM-061 | 2026-12-23 | Inspector search, own dept first | 2.00 | 120 | 100 | Est. |
+| CM-062 | 2026-12-23 | Cancelled jobs in reports, out of utilization | 2.50 | 150 | 125 | Est. |
+| CM-063 | 2026-12-23 | Planner quick schedule | 2.00 | 120 | 100 | Actual |
 
 ---
 
@@ -159,7 +164,9 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | CM-052 … CM-053 | 1.00 | **50 QAR** |
 | CM-054 | 0.25 | **13 QAR** |
 | CM-046 + CM-056 | 9.00 | **450 QAR** |
-| **Grand total (est.)** | **297.50** | **14,876 QAR** |
+| CM-059 … CM-063 (2026-12-23) | 9.00 | **450 QAR** |
+| CM-066 + CM-067 | 3.25 | **163 QAR** |
+| **Grand total (est.)** | **309.75** | **15,488 QAR** |
 
 ### Rounded management summary
 
@@ -187,4 +194,4 @@ Then refresh **Running totals**.
 
 ---
 
-*Last updated: 2026-12-23 (CM-057–CM-065 planned)*
+*Last updated: 2026-12-23 (CM-059–CM-063 implemented; CM-065 rejected)*

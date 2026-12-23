@@ -80,11 +80,13 @@ router.get('/', requireRole(...STAFF_ROLES), async (req, res) => {
   const allocations: PlannerAllocation[] = [];
 
   for (const a of assignments) {
-    const start = isoDate(a.job.startDate);
-    const end = isoDate(a.job.endDate);
+    const from = a.mobDate ?? a.job.startDate;
+    const to = a.demobDate ?? a.job.endDate;
+    const start = isoDate(from);
+    const end = isoDate(to);
     if (end < windowStart || start > windowEnd) continue;
 
-    const span = daySpan(a.job.startDate, a.job.endDate);
+    const span = daySpan(from, to);
     const hoursPerDay = Math.min(
       STANDARD_DAY_HOURS,
       Math.round((a.allocatedHours / span) * 10) / 10

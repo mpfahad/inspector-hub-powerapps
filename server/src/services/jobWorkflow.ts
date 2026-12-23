@@ -5,7 +5,7 @@ import { recordAudit } from './audit.js';
 import { notifyRoles, notifyUser } from './notifications.js';
 import { computeTeamPriceUsd, refreshAutoTeamPrice } from './pricing.js';
 import { rateForJobBasis } from './jobTypeRates.js';
-import { ensureAutoActivityLogs } from './autoActivityLogs.js';
+import { ensureAutoActivityLogs, removeUntouchedAutoLogs } from './autoActivityLogs.js';
 import { backfillAllocatedHours, rebalanceAllocatedHours } from './allocatedHours.js';
 
 /** Promote leftover statuses after workflow simplifications (no accept step, no post-assign QE). */
@@ -50,6 +50,8 @@ export async function promoteAssignedJobsToActive() {
   }
 
   await backfillAllocatedHours();
+  const cancelledJobs = await prisma.job.findMany({ where: { status: 'Cancelled' }, select: { id: true } });
+  for (const j of cancelledJobs) await removeUntouchedAutoLogs(j.id);
   await autoCloseJobsPastEndDate();
 
   // CM-053: refresh auto-logged hours to match estimatedHours (fixes rows created under old 8h default)
@@ -550,6 +552,7 @@ export async function cancelJob(jobId: number, note: string, userEmail?: string,
   });
 
   await recordJobStatus(jobId, 'Cancelled', userEmail, note);
+  await removeUntouchedAutoLogs(jobId);
   await recordAudit({
     userId,
     action: 'job.cancelled',

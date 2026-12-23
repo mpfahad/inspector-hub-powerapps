@@ -470,6 +470,60 @@ function ActivityReportCard({ departmentId, departmentName }: { departmentId: nu
   );
 }
 
+function CancelledJobsCard({
+  items,
+  periodLabel,
+}: {
+  items: NonNullable<ReportsData['cancelledJobs']>['items'];
+  periodLabel: string;
+}) {
+  return (
+    <div className="card p-6">
+      <h2 className="text-base font-semibold text-navy mb-1">Cancelled jobs</h2>
+      <p className="text-xs text-slate-500 mb-4">
+        {periodLabel} · {items.length} cancelled · excluded from utilization, activity and cost figures
+      </p>
+      {items.length === 0 ? (
+        <p className="text-sm text-slate-500">No jobs cancelled in this period.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-slate-500 border-b border-slate-100">
+              <tr>
+                <th className="py-2 pr-3 font-medium">Cancelled</th>
+                <th className="py-2 pr-3 font-medium">Job</th>
+                <th className="py-2 pr-3 font-medium">Planned dates</th>
+                <th className="py-2 pr-3 font-medium">By</th>
+                <th className="py-2 font-medium">Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((c) => (
+                <tr key={c.jobId} className="border-b border-slate-50 align-top">
+                  <td className="py-2 pr-3 whitespace-nowrap">{String(c.cancelledAt).slice(0, 10)}</td>
+                  <td className="py-2 pr-3">
+                    <Link to={`/d/${c.departmentCode}/jobs/${c.jobId}`} className="text-teal hover:underline">
+                      {c.ref}
+                    </Link>
+                    <div className="text-xs text-slate-500">
+                      {c.title} · {c.client}
+                    </div>
+                  </td>
+                  <td className="py-2 pr-3 whitespace-nowrap text-slate-600">
+                    {String(c.startDate).slice(0, 10)} — {String(c.endDate).slice(0, 10)}
+                  </td>
+                  <td className="py-2 pr-3 text-slate-600">{c.cancelledBy ?? '—'}</td>
+                  <td className="py-2 text-slate-600 max-w-md">{c.reason ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CostReportCard({ departmentId, departmentName }: { departmentId: number; departmentName: string }) {
   const thisMonth = useMemo(() => periodPresetRange('this_month'), []);
   const [filterKey, setFilterKey] = useState<PeriodKey>('this_month');
@@ -938,14 +992,23 @@ export function ReportsPage() {
       <div className="card p-6">
         <h2 className="text-base font-semibold text-navy mb-1">Productivity scorecard</h2>
         <p className="text-xs text-slate-500 mb-5">{period.label} · {dept.name} inspectors</p>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <Scorecard label="Utilization" value={`${scorecard.utilization}%`} sub="Avg logged vs capacity" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Scorecard
+            label="Utilization"
+            value={`${scorecard.utilization}%`}
+            sub="Avg logged vs capacity (excl. cancelled jobs)"
+          />
           <Scorecard
             label="On-time finish"
             value={scorecard.onTimeLogs !== null ? `${scorecard.onTimeLogs}%` : '—'}
             sub="Jobs closed on or before schedule"
           />
           <Scorecard label="Compliance" value={`${scorecard.compliance}%`} sub="Cert health index" />
+          <Scorecard
+            label="Cancelled jobs"
+            value={String(data.cancelledJobs?.count ?? scorecard.cancelledJobs ?? 0)}
+            sub="Cancelled in this period"
+          />
         </div>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-4 pt-4 border-t border-slate-100 text-center text-sm">
           <div><span className="font-bold text-teal">{performance.scorecard.overperformingCount}</span> overperforming</div>
@@ -958,6 +1021,8 @@ export function ReportsPage() {
       </div>
 
       <OverdueJobsCard departmentId={dept.id} departmentName={dept.name} />
+
+      <CancelledJobsCard items={data.cancelledJobs?.items ?? []} periodLabel={period.label} />
 
       {data.methodology && (
         <div className="card p-6">

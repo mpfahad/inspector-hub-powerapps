@@ -185,9 +185,10 @@ router.get('/duplicates', requireRole(...STAFF_ROLES), async (req, res) => {
 
 router.get('/pipeline', requireRole(...STAFF_ROLES), async (req, res) => {
   const jobs = await prisma.job.findMany({
-    where: { status: { notIn: ['Cancelled'] }, ...staffDepartmentWhere(req.user!) },
+    where: staffDepartmentWhere(req.user!),
     include: {
       ...listInclude,
+      statusHistory: { where: { toStatus: 'Cancelled' }, orderBy: { createdAt: 'desc' }, take: 1 },
       proposals: { where: { blocked: false }, include: { inspector: true }, orderBy: { rank: 'asc' } },
       assignments: {
         where: { status: { notIn: ['Cancelled', 'Rejected'] } },
@@ -203,6 +204,7 @@ router.get('/pipeline', requireRole(...STAFF_ROLES), async (req, res) => {
     j.assignments.some((a) => ['PendingAcceptance', 'Accepted', 'Active'].includes(a.status));
 
   const jobStage = (j: (typeof enriched)[0]) => {
+    if (j.status === 'Cancelled') return 'cancelled';
     if (j.status === 'Closed' || j.status === 'Completed') return 'completed';
     if (j.status === 'Active' || j.status === 'PendingAcceptance') return 'active';
     if (!hasOpenAssignment(j)) return 'new';
@@ -215,6 +217,7 @@ router.get('/pipeline', requireRole(...STAFF_ROLES), async (req, res) => {
     active: enriched.filter((j) => jobStage(j) === 'active'),
     pendingApproval: [] as typeof enriched,
     completed: enriched.filter((j) => jobStage(j) === 'completed'),
+    cancelled: enriched.filter((j) => jobStage(j) === 'cancelled'),
   };
 
   const counts = {
@@ -224,6 +227,7 @@ router.get('/pipeline', requireRole(...STAFF_ROLES), async (req, res) => {
     active: columns.active.length,
     pendingApproval: columns.pendingApproval.length,
     completed: columns.completed.length,
+    cancelled: columns.cancelled.length,
   };
 
   res.json(

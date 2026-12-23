@@ -13,6 +13,7 @@ import { AssignInspectorModal } from '../components/jobs/AssignInspectorModal';
 import { CancelJobModal } from '../components/jobs/CancelJobModal';
 import { JobEditPanel } from '../components/jobs/JobEditPanel';
 import { JobProgressPanel } from '../components/jobs/JobProgressPanel';
+import { inclusiveDays } from '../components/jobs/TeamSlotsEditor';
 import {
   crossDeptLabel,
   currentAssignment,
@@ -288,6 +289,11 @@ export function JobDetailPage() {
             <dt className="text-slate-500">Dates</dt>
             <dd>
               {job.startDate.slice(0, 10)} — {job.endDate.slice(0, 10)}
+              <span className="text-slate-500">
+                {' '}
+                · {inclusiveDays(job.startDate, job.endDate)} day
+                {inclusiveDays(job.startDate, job.endDate) === 1 ? '' : 's'}
+              </span>
             </dd>
           </div>
           <div>

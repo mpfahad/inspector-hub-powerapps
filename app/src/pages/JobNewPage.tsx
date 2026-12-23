@@ -12,12 +12,14 @@ import { useDepartment } from '../context/DepartmentContext';
 import { statusLabel } from '../lib/jobs';
 import { defaultHoursForJob, rateForJobBasis } from '../lib/jobTypeRates';
 import {
+  DaysHint,
   emptyTeamSlots,
   filledTeamSlots,
   inclusiveDays,
   TeamSlotsEditor,
   type TeamSlot,
 } from '../components/jobs/TeamSlotsEditor';
+import { LocationPicker } from '../components/jobs/LocationPicker';
 
 type AssignMode = 'later' | 'now';
 type AssignmentShape = 'single' | 'team';
@@ -483,12 +485,7 @@ export function JobNewPage() {
         </div>
         <div>
           <label className="text-xs font-medium">Location</label>
-          <input
-            className="input mt-1"
-            value={form.location}
-            onChange={(e) => setForm({ ...form, location: e.target.value })}
-            placeholder="e.g. Doha, Ras Laffan, Mesaieed"
-          />
+          <LocationPicker value={form.location} onChange={(location) => setForm((f) => ({ ...f, location }))} />
         </div>
         <div className="grid grid-cols-3 gap-4">
           <div>
@@ -510,6 +507,7 @@ export function JobNewPage() {
               onChange={(e) => setForm({ ...form, endDate: e.target.value })}
               required
             />
+            <DaysHint start={form.startDate} end={form.endDate} />
           </div>
           <div>
             <label className="text-xs font-medium">Est. hours</label>
@@ -601,6 +599,7 @@ export function JobNewPage() {
               rateBasis={rateBasis}
               hoursPerSlot={hoursPerSlot}
               jobTypeRate={rateForJobBasis(rateBasis, selectedType)}
+              homeDepartmentId={department.id}
             />
           )}
         </div>

@@ -1,8 +1,9 @@
-"""Generate IRPPMS technical overview Word doc from the markdown content."""
+"""Generate Inspection Hub technical overview Word doc."""
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Pt
 
-OUT = r"D:\CURSOR\Inspector Hub\docs\IRPPMS-Technical-Overview.docx"
+OUT = r"D:\CURSOR\Inspector Hub\docs\Inspection-Hub-Technical-Overview.docx"
 
 
 def add_table(doc, headers, rows):
@@ -21,24 +22,68 @@ def add_table(doc, headers, rows):
     doc.add_paragraph("")
 
 
+def mono(doc, text):
+    p = doc.add_paragraph()
+    run = p.add_run(text)
+    run.font.name = "Consolas"
+    run.font.size = Pt(9)
+    return p
+
+
 def main():
     doc = Document()
-    title = doc.add_heading("IRPPMS — Technical Overview", 0)
+    title = doc.add_heading("Inspection Hub — Technical Overview", 0)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    sub = doc.add_paragraph("Inspector Resource Planning & Productivity Management System")
+    sub = doc.add_paragraph("Product name: Inspection Hub (Applus Velosi)")
     sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
     note = doc.add_paragraph(
-        "Short technical reference for developers and IT. "
-        "For end-user navigation see IRPPMS-Staff-User-Guide."
+        "Technical datasheet for developers and IT. Last updated 2026-12-23 (through CM-067). "
+        "End-user guide: docs/USER GUIDE/Inspection-Hub-User-Guide.md"
     )
     note.alignment = WD_ALIGN_PARAGRAPH.CENTER
     doc.add_paragraph("")
 
     doc.add_heading("What it is", level=1)
     doc.add_paragraph(
-        "IRPPMS is a local UAT web app for planning inspection jobs in Qatar: "
-        "assign inspectors, track Active → Closed work, certs/QE rules, map, "
-        "timesheets, and reports."
+        "Department-centric web app for field inspection operations in Qatar: plan/assign jobs, "
+        "certs/QE rules, planner, activity logs, DOCX timesheet print, and Finance invoice tracking. "
+        "Field inspectors do not sign in (CM-033); staff manage the roster."
+    )
+
+    doc.add_heading("End-to-end flow", level=1)
+    mono(
+        doc,
+        """Create job
+    → Assign inspector(s) + Outlook mailto (job ref)
+    → Job Active + auto activity logs (Est. hours; productive 100%)
+    → Complete / auto-complete on end date → Closed
+    → Print DOCX timesheet (placeholders) + mailto
+    → Finance uploads invoice CSV → per-dept Invoicing status""",
+    )
+
+    doc.add_heading("Job lifecycle", level=1)
+    mono(
+        doc,
+        """[*] → Draft (create)
+ Draft → Active (assign)
+ Active → Closed (manual complete OR auto-complete on end date)
+ Draft/Active → Cancelled""",
+    )
+    doc.add_paragraph(
+        "Assign makes job Active immediately (no accept step). Optional Requires QE-approved inspector. "
+        "Auto logs: hours = estimatedHours / (jobDays × assignees); productive = hours. "
+        "Pipeline UI: New · Active · Completed · Cancelled (reason shown, no assign, excluded from "
+        "utilization and cost report; untouched auto logs removed on cancel). "
+        "Price = team total of days × billable rate (job type); allocated hours split across members by days on site."
+    )
+
+    doc.add_heading("Timesheet + invoice flow", level=1)
+    mono(
+        doc,
+        """Settings: placeholders + namable DOCX templates
+Job detail: inspector + date range + single|per-day → fill DOCX → download / mailto
+Finance: upload tracker CSV → Job.invoiceState; Closed not in file → NotInvoiced
+(PDF templates deferred; daily invoice digest needs SMTP)""",
     )
 
     doc.add_heading("Stack", level=1)
@@ -47,119 +92,62 @@ def main():
         ["Layer", "Technology"],
         [
             ["Frontend", "React 19, Vite, TypeScript, Tailwind, React Router, Leaflet"],
-            ["Backend", "Express 5, TypeScript (tsx in dev)"],
-            ["Data", "Prisma + SQLite (server/prisma/dev.db)"],
-            ["Auth", "Local email/password → JWT in httpOnly cookie irppms_token"],
+            ["Backend", "Express 5, TypeScript (tsx)"],
+            ["Data", "Prisma + SQLite"],
+            ["Files", "documents/ (templates, invoice imports); optional docs root env"],
+            ["Auth", "JWT httpOnly cookie (isolated from sibling apps)"],
+            ["DOCX fill", "jszip (replace {{placeholders}} only)"],
         ],
     )
-    doc.add_paragraph("Repo layout", style="List Bullet")
-    doc.add_paragraph("app/ — SPA (proxies /api → API)", style="List Bullet")
-    doc.add_paragraph("server/ — REST API, Prisma, assignment engine, PDF timesheets", style="List Bullet")
-    doc.add_paragraph("docs/ — guides and change register", style="List Bullet")
-    doc.add_paragraph("scripts/ — Word doc generators, etc.", style="List Bullet")
+    for line in [
+        "app/ — SPA (proxies /api → API)",
+        "server/ — REST API, Prisma, workflow, documents",
+        "docs/ — guides and change register",
+        "scripts/ — Word generators, etc.",
+    ]:
+        doc.add_paragraph(line, style="List Bullet")
+
+    doc.add_heading("Architecture", level=1)
+    mono(
+        doc,
+        """Browser :5180 → React SPA
+         │ auth cookie
+         ▼
+      Express API :4100
+         ├─ Prisma → SQLite
+         ├─ documents/ templates + CSV imports
+         └─ boot: promote / auto-close / auto-log refresh
+SPA  -.-> Outlook mailto (assign + timesheet)""",
+    )
 
     doc.add_heading("Ports & isolation", level=1)
-    add_table(
-        doc,
-        ["Service", "Port"],
-        [
-            ["Web UI", "5180"],
-            ["API", "4100"],
-        ],
-    )
+    add_table(doc, ["Service", "Port"], [["Web UI", "5180"], ["API", "4100"]])
     doc.add_paragraph(
-        "Cookie name is irppms_token (not shared with other apps). Details: docs/PORTS.md."
-    )
-    doc.add_paragraph(
-        'Health check: GET http://localhost:4100/api/health → '
-        '{ "status": "ok", "service": "irppms-api" }'
+        "Auth cookie is isolated from sibling Applus apps. See docs/PORTS.md. "
+        'Health: GET /api/health → { "status": "ok", ... }'
     )
 
-    doc.add_heading("Run locally", level=1)
-    doc.add_paragraph(
-        "From repo root: install dependencies, copy server/.env.example to .env, "
-        "prisma db push, db:seed, then npm run dev. Open http://localhost:5180"
-    )
-    add_table(
-        doc,
-        ["Command", "Purpose"],
-        [
-            ["npm run db:seed (server)", "Full wipe + seed"],
-            ["npm run db:import-roster (server)", "Upsert roster/clients (keep jobs)"],
-            ["npm run db:seed-sample-jobs (server)", "Sample/historical jobs for reports"],
-            ["npm run dev:docker", "Docker compose dev stack"],
-        ],
-    )
-
-    doc.add_heading("Roles", level=1)
+    doc.add_heading("Roles & authorization", level=1)
     add_table(
         doc,
         ["Role", "Access"],
         [
-            ["Inspector", "Own jobs, activity, leave, timesheets"],
-            ["Coordinator / Manager", "Staff menus: jobs, planner, reports (non-cost), map, setup"],
-            ["Admin", "Staff access + inspector CTC/billable + cost report"],
+            ["Coordinator", "Dept jobs, assign, planner (quick schedule), reports (non-cost), timesheet print"],
+            ["Manager", "Same + leave approve"],
+            ["Admin", "All + Settings + CTC/cost + Finance break-glass"],
+            ["Finance", "Invoice tracker upload; invoicing views; templates — not job assign"],
+            ["Inspector", "No staff login (CM-033)"],
         ],
     )
     doc.add_paragraph(
-        "Staff = Coordinator + Manager + Admin. Cost fields are stripped from APIs "
-        "for non-Admin (CM-013)."
-    )
-    doc.add_paragraph("Demo password: password123")
-    doc.add_paragraph(
-        "Accounts: coordinator@ / manager@ / admin@irppms.local"
-    )
-    doc.add_paragraph("Entra/AD-ready schema (no OIDC button yet): docs/AUTH.md")
-
-    doc.add_heading("Job workflow (product rules)", level=1)
-    for step in [
-        "Create job (New = Draft / Proposed)",
-        "Assign → job + assignment Active immediately (no inspector accept)",
-        "Optional: Requires QE-approved inspector → only Inspector.qeApproved may be assigned",
-        "Log activity while Active",
-        "Complete → job Closed immediately (no manager approval)",
-    ]:
-        doc.add_paragraph(step, style="List Number")
-    doc.add_paragraph(
-        "Pipeline stages in UI: New (blue) · Active (green) · Completed (gray)"
+        "STAFF_ROLES = Coordinator/Manager/Admin (ops). STAFF_PLUS_FINANCE includes Finance. "
+        "Department ACL via UserDepartmentAccess (empty = all depts)."
     )
 
-    doc.add_heading("Architecture (brief)", level=1)
+    doc.add_heading("Department-centric IA", level=1)
     doc.add_paragraph(
-        "Browser (5180) → cookie irppms_token → Vite/React proxies /api → "
-        "Express API (4100) → Prisma → SQLite"
-    )
-    doc.add_paragraph(
-        "Auth: login sets JWT cookie; middleware reloads user (including role) "
-        "from DB each request."
-    )
-
-    doc.add_heading("Key server areas", level=2)
-    add_table(
-        doc,
-        ["Path", "Responsibility"],
-        [
-            ["routes/", "HTTP endpoints (/api/jobs, /api/reports, /api/map, …)"],
-            ["services/jobWorkflow.ts", "Assign / complete / status promotion"],
-            ["services/assignmentEngine.ts", "Rank candidates; geo area warnings"],
-            ["services/authz.ts", "Staff vs inspector scoping; isAdmin"],
-            ["middleware/auth.ts", "JWT + requireRole"],
-        ],
-    )
-
-    doc.add_heading("Key frontend areas", level=2)
-    add_table(
-        doc,
-        ["Path", "Responsibility"],
-        [
-            ["pages/", "Screens (Jobs, Planner, Reports, …)"],
-            ["components/jobs/", "Board, map panel, assign, timesheet"],
-            ["lib/api.ts", "Typed API client"],
-            ["context/AuthContext.tsx", "Session"],
-        ],
-    )
-    doc.add_paragraph(
-        "Map lives on Jobs (not a separate nav item). /map redirects to /jobs#map."
+        "Home department cards → /d/:deptCode workspace (Dashboard, Jobs, Inspectors, Job types, "
+        "Planner, Competency, Leave, Reports, Invoicing). Shared: Clients, Settings. Light/Dark + Applus theme."
     )
 
     doc.add_heading("Main API groups", level=1)
@@ -169,58 +157,75 @@ def main():
         [
             ["/api/auth", "Login, logout, session"],
             ["/api/jobs", "CRUD, assign, complete, price, pipeline"],
-            ["/api/map", "Clients + jobs with stage tags for map"],
-            ["/api/reports", "Activity, performance, overdue; /costs Admin only"],
-            ["/api/inspectors", "Profiles; cost update Admin only"],
-            ["/api/planner", "Capacity / conflicts"],
-            ["/api/timesheets", "Generate / PDF"],
-            ["/api/leave, /api/competency, /api/dashboard, …", "Supporting modules"],
+            ["/api/activity-logs", "Create / batch / update"],
+            ["/api/timesheet-docs", "Placeholders, DOCX templates, fill, mailto-preview (CM-056)"],
+            ["/api/invoicing", "Invoice list, CSV upload, sample (CM-046)"],
+            ["/api/timesheets", "Period helper PDF (ops helper)"],
+            ["/api/reports", "Activity/performance/overdue; /costs Admin only"],
+            ["/api/inspectors", "Profiles; costs (billable staff / CTC Admin)"],
+            ["/api/planner", "Capacity / conflicts; bars follow assignment mob/demob dates (CM-063)"],
+            ["/api/locations", "Job location pick-list: list, add, rename, hide, delete (CM-059)"],
+            ["/api/map, …", "Map, leave, competency, dashboard, users"],
         ],
     )
+
+    doc.add_heading("Data highlights", level=1)
     doc.add_paragraph(
-        "Mutating routes generally use Zod validation. Inspectors are scoped to own assignments."
+        "Core: User, UserDepartmentAccess, Inspector, Client, Department, Job, Assignment, "
+        "ActivityLog, InspectorCert, JobType, PriceChart, LeaveRequest, Timesheet, InspectorCostHistory."
+    )
+    doc.add_paragraph(
+        "Commercial: UserRole.Finance; Job.invoiceState/No/Notes/UpdatedAt; InvoiceState enum; "
+        "InvoiceTrackerImport; TimesheetPlaceholder; TimesheetDocTemplate; Location (CM-059 pick-list). "
+        "Money fields often *Usd in schema; UI shows QAR."
     )
 
-    doc.add_heading("Data highlights (Prisma)", level=1)
-    doc.add_paragraph(
-        "Important entities: User, Inspector, Client, Job, Assignment, ActivityLog, "
-        "InspectorCert, JobType, PriceChart, LeaveRequest, Timesheet, InspectorCostHistory."
-    )
-    for item in [
-        "Money fields often named *Usd in schema; UI displays QAR",
-        "Assignment stores cost snapshot (dailyCostUsd / dailyBillableUsd) at assign time",
-        "Geo: latitude / longitude on Client (and Job when set)",
-        "Schema: server/prisma/schema.prisma",
-    ]:
-        doc.add_paragraph(item, style="List Bullet")
-
-    doc.add_heading("Change register", level=1)
-    doc.add_paragraph(
-        "Product changes are logged in docs/CHANGE-MANAGER.md (CM-001 … CM-013). "
-        "Keep stakeholder/staff guides in sync when behaviour changes."
-    )
-
-    doc.add_heading("Related docs", level=1)
+    doc.add_heading("Recent changes (summary)", level=1)
     add_table(
         doc,
-        ["Doc", "Audience"],
+        ["ID", "Status", "Summary"],
         [
-            ["IRPPMS-Staff-User-Guide", "Coordinators & managers"],
-            ["IRPPMS-Stakeholder-Guide", "Broader UAT (may lag product)"],
-            ["AUTH.md", "Auth / Entra readiness"],
-            ["PORTS.md", "Ports & isolation"],
-            ["CHANGE-MANAGER.md", "Change history"],
+            ["CM-045", "In progress", "Assign Outlook mailto (SMTP later)"],
+            ["CM-046", "Implemented", "Finance role + invoice tracker + dept Invoicing"],
+            ["CM-047–050", "Implemented", "Applus theme, dark mode, inspectors tabs, polish"],
+            ["CM-051", "Rejected", "In-app timesheet-ref invoicing hub"],
+            ["CM-052", "Implemented", "Coordinator billable edit"],
+            ["CM-053", "Implemented", "Auto logs from Est. hours"],
+            ["CM-054", "Implemented", "Productive default 100%"],
+            ["CM-055", "Not implemented", "Report Making job type"],
+            ["CM-056", "Implemented", "DOCX timesheet templates + job print/mailto"],
+            ["CM-057", "Deferred", "Monthly rate basis (future requirement)"],
+            ["CM-058", "Rejected", "TPI job types (TPI lead maintains own)"],
+            ["CM-059", "Implemented", "Location pick-list + Settings > Job locations"],
+            ["CM-060", "Implemented", "Number of days on forms, detail, cards"],
+            ["CM-061", "Implemented", "Inspector search, own department first"],
+            ["CM-062", "Implemented", "Cancelled jobs in Reports; out of utilization"],
+            ["CM-063", "Implemented", "Planner quick schedule (click/drag a day)"],
+            ["CM-064", "Deferred", "Unit rate billing (future requirement)"],
+            ["CM-065", "Rejected", "Email envelope for TPI users (dropped)"],
+            ["CM-066", "Implemented", "Job type rate = billable; team-total Price; report maths"],
+            ["CM-067", "Implemented", "Allocated hours split across team"],
         ],
     )
+    doc.add_paragraph("Full register: docs/CHANGE-MANAGER.md")
+
+    doc.add_heading("Related docs", level=1)
+    for line in [
+        "USER GUIDE/Inspection-Hub-User-Guide.md — staff guide",
+        "TIMESHEET-INVOICING-PLAN.md — commercial flow",
+        "AUTH.md / PORTS.md / DOCKER-LIVE.md",
+        "CHANGE-MANAGER.md / CHANGE-MANAGER-EFFORT.md",
+    ]:
+        doc.add_paragraph(line, style="List Bullet")
 
     doc.add_paragraph("")
-    footer = doc.add_paragraph(
-        "UAT build — SQLite local. Not production-hardened for multi-tenant cloud deployment."
+    foot = doc.add_paragraph(
+        "UAT / live Docker — SQLite. Not production-hardened for multi-tenant public cloud."
     )
-    footer.runs[0].italic = True
+    foot.runs[0].italic = True
 
     doc.save(OUT)
-    print(f"Wrote {OUT}")
+    print("Wrote", OUT)
 
 
 if __name__ == "__main__":

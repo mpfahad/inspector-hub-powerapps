@@ -115,7 +115,11 @@ export function InspectorsPage() {
     load();
     api.departments().then(setDepartments).catch(() => setDepartments([]));
     api.jobsBoard().then((board) => {
-      setLoanJobs(board.all?.length ? board.all : [...board.columns.new, ...board.columns.active]);
+      setLoanJobs(
+        (board.all?.length ? board.all : [...board.columns.new, ...board.columns.active]).filter(
+          (j) => j.status !== 'Cancelled'
+        )
+      );
     }).catch(() => setLoanJobs([]));
   }, []);
 

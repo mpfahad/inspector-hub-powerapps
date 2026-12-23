@@ -306,6 +306,13 @@ export const api = {
     ),
 
   clients: () => request<Client[]>('/api/clients'),
+  locations: (opts?: { all?: boolean }) =>
+    request<JobLocation[]>(`/api/locations${opts?.all ? '?all=1' : ''}`),
+  createLocation: (name: string) =>
+    request<JobLocation>('/api/locations', { method: 'POST', body: JSON.stringify({ name }) }),
+  updateLocation: (id: number, data: { name?: string; active?: boolean }) =>
+    request<JobLocation>(`/api/locations/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteLocation: (id: number) => request<{ ok: boolean }>(`/api/locations/${id}`, { method: 'DELETE' }),
   createClient: (data: {
     name: string;
     industry?: string | null;
@@ -646,6 +653,13 @@ export type InspectorCert = {
   certification: Certification;
 };
 
+export type JobLocation = {
+  id: number;
+  name: string;
+  active: boolean;
+  sortOrder: number;
+};
+
 export type Inspector = {
   id: number;
   employeeNo: string;
@@ -706,6 +720,8 @@ export type Job = {
   suggestedPriceUsd?: number | null;
   location?: string | null;
   certSummary?: JobCertSummary;
+  /** Pipeline only: latest Cancelled history row (reason / by / when). */
+  statusHistory?: { toStatus: string; note?: string | null; createdAt: string; userEmail?: string | null }[];
 };
 
 export type JobProgress = {
@@ -840,6 +856,7 @@ export type JobsBoardResponse = {
     active: Job[];
     pendingApproval: Job[];
     completed: Job[];
+    cancelled?: Job[];
   };
   counts: {
     total: number;
@@ -848,6 +865,7 @@ export type JobsBoardResponse = {
     active: number;
     pendingApproval: number;
     completed: number;
+    cancelled?: number;
   };
   all: Job[];
 };
@@ -1208,6 +1226,23 @@ export type ReportsData = {
     compliance: number;
     activeInspectors: number;
     expiringCerts: number;
+    cancelledJobs?: number;
+  };
+  cancelledJobs?: {
+    count: number;
+    items: {
+      jobId: number;
+      ref: string;
+      title: string;
+      client: string;
+      department: string;
+      departmentCode: string;
+      startDate: string;
+      endDate: string;
+      cancelledAt: string;
+      cancelledBy?: string | null;
+      reason?: string | null;
+    }[];
   };
   performance: {
     period: { start: string; end: string; businessDays: number };

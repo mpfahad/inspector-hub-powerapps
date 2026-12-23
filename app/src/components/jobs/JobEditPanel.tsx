@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type Client, type Department, type JobDetail } from '../../lib/api';
+import { DaysHint } from './TeamSlotsEditor';
+import { LocationPicker } from './LocationPicker';
 
 const FULL_EDIT = ['Draft', 'Proposed'];
 const SOFT_EDIT = ['Active', 'PendingAcceptance'];
@@ -187,6 +189,7 @@ export function JobEditPanel({ job, clients, departments, onSaved }: Props) {
             value={form.endDate}
             onChange={(e) => setForm({ ...form, endDate: e.target.value })}
           />
+          <DaysHint start={form.startDate} end={form.endDate} />
         </div>
         <div>
           <label className="text-xs text-slate-500">Priority</label>
@@ -224,12 +227,7 @@ export function JobEditPanel({ job, clients, departments, onSaved }: Props) {
         </div>
         <div className="sm:col-span-2">
           <label className="text-xs text-slate-500">Location</label>
-          <input
-            className="input mt-1"
-            value={form.location}
-            onChange={(e) => setForm({ ...form, location: e.target.value })}
-            placeholder="e.g. Doha, Ras Laffan, Mesaieed"
-          />
+          <LocationPicker value={form.location} onChange={(location) => setForm((f) => ({ ...f, location }))} />
         </div>
         {fullEdit && (
           <div className="sm:col-span-2">

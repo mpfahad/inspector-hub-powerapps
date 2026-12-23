@@ -11,10 +11,12 @@ import {
   runJobAssessment,
 } from '../services/jobWorkflow.js';
 import { ensureAutoActivityLogs } from '../services/autoActivityLogs.js';
+import { rebalanceAllocatedHours } from '../services/allocatedHours.js';
 import { listAssignCandidates } from '../services/assignCandidates.js';
 import { recordAudit } from '../services/audit.js';
 import { certSummaryForJob } from '../services/jobCerts.js';
-import { resolveDefaultPriceUsd } from '../services/pricing.js';
+import { computeTeamPriceUsd, refreshAutoTeamPrice, resolveDefaultPriceUsd } from '../services/pricing.js';
+import { rateForJobBasis } from '../services/jobTypeRates.js';
 import { geocodeSampleLocation } from '../lib/geo.js';
 import {
   assertCanAccessDepartment,
@@ -245,7 +247,8 @@ router.get('/:id', async (req, res) => {
     return;
   }
   const progress = await buildJobProgress(job);
-  const suggestedPriceUsd = job.agreedPriceUsd ?? (await resolveDefaultPriceUsd(job));
+  const suggestedPriceUsd =
+    job.agreedPriceUsd ?? (await computeTeamPriceUsd(job.id)) ?? (await resolveDefaultPriceUsd(job));
   res.json(
     redactEmployeeCost(
       { ...withCertSummary(job), progress, suggestedPriceUsd },
@@ -460,11 +463,29 @@ router.put('/:id', requireRole(...STAFF_ROLES), validateBody(updateJobSchema), a
     requiresQeApproval: body.requiresQeApproval !== undefined ? Boolean(body.requiresQeApproval) : undefined,
   };
 
+  const previousTeamTotal = await computeTeamPriceUsd(jobId);
   const job = await prisma.job.update({
     where: { id: jobId },
     data: fullEdit ? fullData : softData,
     include: jobInclude,
   });
+
+  if (job.rateBasis !== existing.rateBasis || (fullEdit && body.jobTypeId !== undefined)) {
+    const jobType = job.jobTypeId ? await prisma.jobType.findUnique({ where: { id: job.jobTypeId } }) : null;
+    await prisma.assignment.updateMany({
+      where: { jobId, status: { in: ['Proposed', 'PendingAcceptance', 'Accepted', 'Active'] } },
+      data: { dailyBillableUsd: rateForJobBasis(job.rateBasis, jobType) },
+    });
+  }
+  const priceUnchanged =
+    body.agreedPriceUsd === undefined ||
+    (body.agreedPriceUsd == null && existing.agreedPriceUsd == null) ||
+    (body.agreedPriceUsd != null &&
+      existing.agreedPriceUsd != null &&
+      Math.abs(Number(body.agreedPriceUsd) - existing.agreedPriceUsd) < 0.01);
+  if (priceUnchanged) {
+    await refreshAutoTeamPrice(jobId, previousTeamTotal);
+  }
 
   await recordAudit({
     userId: req.user?.id,
@@ -486,6 +507,7 @@ router.put('/:id', requireRole(...STAFF_ROLES), validateBody(updateJobSchema), a
     body.startDate !== undefined ||
     body.rateBasis !== undefined
   ) {
+    await rebalanceAllocatedHours(jobId);
     await ensureAutoActivityLogs(jobId);
   }
 

@@ -129,11 +129,12 @@ function JobTypeEditor({
       </div>
       <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3 space-y-2">
         <p className="text-xs text-slate-500">
-          Rates ({CURRENCY_CODE}) — enter any two; the third calculates automatically.
+          Billable rates ({CURRENCY_CODE}) — what the client is charged per inspector for this job type.
+          Enter any two; the third calculates automatically.
         </p>
         <div className="grid sm:grid-cols-3 gap-3">
           <div>
-            <label className="text-xs text-slate-500">Day rate</label>
+            <label className="text-xs text-slate-500">Billable day rate</label>
             <input
               className="input mt-1"
               type="number"
@@ -144,7 +145,7 @@ function JobTypeEditor({
             />
           </div>
           <div>
-            <label className="text-xs text-slate-500">Hour rate</label>
+            <label className="text-xs text-slate-500">Billable hour rate</label>
             <input
               className="input mt-1"
               type="number"
@@ -481,7 +482,7 @@ export function JobTypesPage() {
         <div>
           <h1 className="text-2xl font-bold text-navy">Job types · {department.name}</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Categories, certifications, and default commercial price for this department. Set price when
+            Categories, certifications, and the client billable rate for this department. Set rates when
             editing a job type.
           </p>
         </div>
@@ -708,9 +709,9 @@ export function JobTypesPage() {
                       {type.description && <p className="text-sm text-slate-500 mt-1">{type.description}</p>}
                       <div className="text-xs text-slate-500 mt-1 space-y-0.5">
                         {(type.dayRateUsd ?? type.defaultPriceUsd) != null && (
-                          <p>Day rate {formatMoney(type.dayRateUsd ?? type.defaultPriceUsd)}</p>
+                          <p>Billable day rate {formatMoney(type.dayRateUsd ?? type.defaultPriceUsd)}</p>
                         )}
-                        {type.hourRateUsd != null && <p>Hour rate {formatMoney(type.hourRateUsd)}</p>}
+                        {type.hourRateUsd != null && <p>Billable hour rate {formatMoney(type.hourRateUsd)}</p>}
                         {type.defaultHours != null && <p>Default {type.defaultHours}h / day</p>}
                       </div>
                       <div className="flex flex-wrap gap-2 mt-3">

@@ -17,6 +17,7 @@ import {
 } from '../services/authz.js';
 import type { AuthUser } from '../middleware/auth.js';
 import { sendRouteError } from '../lib/httpErrors.js';
+import { rateForJobBasis } from '../services/jobTypeRates.js';
 
 const router = Router();
 router.use(authMiddleware);
@@ -396,6 +397,8 @@ router.get('/costs', requireRole('Admin'), async (req, res) => {
             title: true,
             status: true,
             agreedPriceUsd: true,
+            rateBasis: true,
+            jobType: { select: { defaultHours: true, dayRateUsd: true, hourRateUsd: true, defaultPriceUsd: true } },
             client: { select: { name: true } },
             department: { select: { id: true, name: true } },
           },
@@ -403,7 +406,6 @@ router.get('/costs', requireRole('Admin'), async (req, res) => {
       },
     }),
     prisma.assignment.findMany({
-      where: { status: { notIn: ['Cancelled'] } },
       select: {
         jobId: true,
         inspectorId: true,
@@ -416,12 +418,17 @@ router.get('/costs', requireRole('Admin'), async (req, res) => {
 
   const assignmentKey = (jobId: number, inspectorId: number) => `${jobId}:${inspectorId}`;
   const snapshotByPair = new Map<string, { dailyCostUsd: number | null; dailyBillableUsd: number | null }>();
-  for (const a of assignments) {
+  // Removed members keep their snapshot for days they logged; an open assignment wins over a cancelled one.
+  const ordered = [...assignments].sort(
+    (x, y) => Number(x.status !== 'Cancelled') - Number(y.status !== 'Cancelled')
+  );
+  for (const a of ordered) {
     snapshotByPair.set(assignmentKey(a.jobId, a.inspectorId), {
       dailyCostUsd: a.dailyCostUsd,
       dailyBillableUsd: a.dailyBillableUsd,
     });
   }
+  const daysSeen = new Set<string>();
 
   type JobAgg = {
     jobId: number;
@@ -451,15 +458,15 @@ router.get('/costs', requireRole('Admin'), async (req, res) => {
     let rateSource: JobAgg['rateSource'] = 'assignment';
     if (dailyCost == null && dailyBillable == null) {
       dailyCost = log.inspector.dailyCostUsd;
-      dailyBillable = log.inspector.dailyBillableUsd;
+      dailyBillable = rateForJobBasis(log.job.rateBasis, log.job.jobType);
       rateSource = dailyCost != null || dailyBillable != null ? 'current' : 'none';
-    } else if (snap && (snap.dailyCostUsd != null || snap.dailyBillableUsd != null)) {
-      rateSource = 'assignment';
     }
 
-    const days = log.hours / HOURS_PER_DAY;
+    const dayKey = `${key}:${log.logDate.toISOString().slice(0, 10)}`;
+    const days = daysSeen.has(dayKey) ? 0 : 1;
+    daysSeen.add(dayKey);
     const costQar = (dailyCost ?? 0) * days;
-    const billableQar = (dailyBillable ?? 0) * days;
+    const billableQar = (dailyBillable ?? 0) * (log.job.rateBasis === 'hourly' ? log.hours : days);
 
     const existing = byJobInspector.get(key);
     if (existing) {
@@ -565,8 +572,9 @@ router.get('/costs', requireRole('Admin'), async (req, res) => {
     methodology: {
       hoursPerDay: HOURS_PER_DAY,
       notes: [
-        'Cost = (logged hours ÷ 8) × daily CTC. Prefer assignment snapshot from assign time; fall back to current inspector rates.',
-        'Billable target uses daily billable the same way.',
+        'Days = number of dates with an activity log for that inspector on that job.',
+        'Cost = days × daily CTC (snapshot at assign; falls back to current inspector CTC).',
+        'Billable = days × billable day rate, or logged hours × billable hour rate on hourly jobs (snapshot at assign; falls back to the job type rate).',
         'Revenue uses Job.agreedPriceUsd once per job. Margin = revenue − cost.',
         'Amounts display as QAR (schema fields remain *Usd).',
       ],

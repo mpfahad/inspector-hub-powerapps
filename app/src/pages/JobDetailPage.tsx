@@ -346,7 +346,9 @@ export function JobDetailPage() {
                         </Link>
                         <span className="text-slate-500 font-normal">
                           ({a.inspector.employeeNo}) — {a.role} · {start} – {end}
-                          {a.dailyBillableUsd != null ? ` · ${formatMoney(a.dailyBillableUsd)}/day` : ''}
+                          {a.dailyBillableUsd != null
+                            ? ` · ${formatMoney(a.dailyBillableUsd)}/${job.rateBasis === 'hourly' ? 'hour' : 'day'}`
+                            : ''}
                         </span>
                         <span className="badge bg-slate-100">
                           {a.status === 'PendingAcceptance' ? 'Active' : a.status}
@@ -469,10 +471,13 @@ export function JobDetailPage() {
                 value={completePrice}
                 onChange={(e) => setCompletePrice(e.target.value)}
               />
+              <p className="text-xs text-slate-500 mt-1">
+                Team total from the billable rates. Leave unchanged to recalculate if you edit a rate below.
+              </p>
             </div>
             <div className="space-y-3">
               <p className="text-xs font-medium text-slate-500">
-                Job rate / billable (editable at complete)
+                Billable rate per inspector (editable at complete)
                 {isAdminUser ? ' · CTC is Admin-only on inspector profile' : ''}
               </p>
               {activeAssignments.map((a) => {
@@ -487,7 +492,9 @@ export function JobDetailPage() {
                       <div className="text-xs text-slate-500">{a.role}</div>
                     </div>
                     <div>
-                      <label className="text-xs">Day rate / billable (QAR)</label>
+                      <label className="text-xs">
+                        {job.rateBasis === 'hourly' ? 'Billable hour rate (QAR)' : 'Billable day rate (QAR)'}
+                      </label>
                       <input
                         className="input mt-1"
                         type="number"

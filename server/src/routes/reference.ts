@@ -757,14 +757,11 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
       );
     });
 
-    /** Staff may update billable/day rate; CTC remains Admin-only (CM-052). */
-    router.put('/:id/costs', requireRole(...staffRoles), validateBody(inspectorCostsSchema), async (req, res) => {
+    /** Admin-only daily CTC. Billable rates live on the job type (CM-066). */
+    router.put('/:id/costs', requireRole('Admin'), validateBody(inspectorCostsSchema), async (req, res) => {
       try {
         const inspectorId = Number(req.params.id);
-        const body = req.body as {
-          dailyCostUsd?: number;
-          dailyBillableUsd: number;
-        };
+        const { dailyCostUsd } = req.body as { dailyCostUsd: number };
         const inspector = await prisma.inspector.findUnique({ where: { id: inspectorId } });
         if (!inspector) {
           res.status(404).json({ error: 'Inspector not found' });
@@ -772,24 +769,9 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
         }
         assertCanAccessDepartment(req.user!, inspector.departmentId);
 
-        const admin = isAdmin(req.user!.role);
-        if (admin && body.dailyCostUsd == null) {
-          res.status(400).json({ error: 'Daily CTC is required for Admin updates' });
-          return;
-        }
-        if (!admin && body.dailyCostUsd != null) {
-          res.status(403).json({ error: 'Only Admin may change Daily CTC' });
-          return;
-        }
-
-        const dailyBillableUsd = body.dailyBillableUsd;
-        const dailyCostUsd = admin ? (body.dailyCostUsd as number) : inspector.dailyCostUsd;
-
         const updated = await prisma.inspector.update({
           where: { id: inspectorId },
-          data: admin
-            ? { dailyCostUsd: dailyCostUsd!, dailyBillableUsd }
-            : { dailyBillableUsd },
+          data: { dailyCostUsd },
         });
         const history = await prisma.inspectorCostHistory.create({
           data: {
@@ -801,24 +783,12 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
         });
         await recordAudit({
           userId: req.user!.id,
-          action: admin ? 'Inspector.CostsUpdate' : 'Inspector.BillableUpdate',
+          action: 'Inspector.CostsUpdate',
           entityType: 'Inspector',
           entityId: inspectorId,
-          payload: {
-            dailyBillableUsd: updated.dailyBillableUsd,
-            ...(admin ? { dailyCostUsd: updated.dailyCostUsd } : {}),
-          },
+          payload: { dailyCostUsd: updated.dailyCostUsd },
         });
-        res.json(
-          withoutCostFields(
-            {
-              dailyCostUsd: updated.dailyCostUsd,
-              dailyBillableUsd: updated.dailyBillableUsd,
-              history,
-            },
-            admin
-          )
-        );
+        res.json({ dailyCostUsd: updated.dailyCostUsd, history });
       } catch (err) {
         sendRouteError(res, err, 'Forbidden');
       }

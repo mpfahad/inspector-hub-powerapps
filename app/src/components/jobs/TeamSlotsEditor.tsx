@@ -13,7 +13,6 @@ export type TeamSlotInspectorOption = {
   id: number;
   name: string;
   employeeNo: string;
-  dailyBillableUsd?: number | null;
   department?: { name: string };
 };
 
@@ -80,11 +79,8 @@ export function TeamSlotsEditor({
     onChange(slots.map((s) => (s.key === key ? { ...s, ...patch } : s)));
   };
 
-  const resolveRate = (ins?: TeamSlotInspectorOption | null) => {
-    if (jobTypeRate != null && Number.isFinite(jobTypeRate)) return String(jobTypeRate);
-    if (ins?.dailyBillableUsd != null) return String(ins.dailyBillableUsd);
-    return '';
-  };
+  const resolveRate = () =>
+    jobTypeRate != null && Number.isFinite(jobTypeRate) ? String(jobTypeRate) : '';
 
   const usedIds = new Set(slots.map((s) => s.inspectorId).filter(Boolean));
 
@@ -108,10 +104,9 @@ export function TeamSlotsEditor({
                 disabled={disabled}
                 onChange={(e) => {
                   const id = e.target.value;
-                  const ins = inspectors.find((i) => String(i.id) === id);
                   update(slot.key, {
                     inspectorId: id,
-                    dayRate: id ? resolveRate(ins) || slot.dayRate : slot.dayRate,
+                    dayRate: id ? resolveRate() || slot.dayRate : slot.dayRate,
                   });
                 }}
               >

@@ -485,9 +485,9 @@ export const api = {
     request<{ ok: boolean }>(`/api/inspectors/${inspectorId}/certs/${certId}`, { method: 'DELETE' }),
   updateInspectorCosts: (
     inspectorId: number,
-    data: { dailyCostUsd?: number; dailyBillableUsd: number }
+    data: { dailyCostUsd: number }
   ) =>
-    request<{ dailyCostUsd?: number | null; dailyBillableUsd: number | null }>(
+    request<{ dailyCostUsd: number | null }>(
       `/api/inspectors/${inspectorId}/costs`,
       {
         method: 'PUT',

@@ -98,8 +98,6 @@ export function InspectorDetailPage() {
   const deptCtx = useOptionalDepartment();
   const canManageCerts = ['Coordinator', 'Manager', 'Admin'].includes(user?.role ?? '');
   const isAdminUser = user?.role === 'Admin';
-  /** Coordinators/Managers edit billable; Admin also edits CTC. */
-  const canEditBillable = ['Coordinator', 'Manager', 'Admin'].includes(user?.role ?? '');
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
@@ -108,7 +106,7 @@ export function InspectorDetailPage() {
   const [certError, setCertError] = useState('');
   const [savingCert, setSavingCert] = useState(false);
   const [editingCertId, setEditingCertId] = useState<number | null>(null);
-  const [costForm, setCostForm] = useState({ dailyCostUsd: '', dailyBillableUsd: '' });
+  const [costForm, setCostForm] = useState({ dailyCostUsd: '' });
   const [costError, setCostError] = useState('');
   const [savingCost, setSavingCost] = useState(false);
   const [qeBusy, setQeBusy] = useState(false);
@@ -124,7 +122,6 @@ export function InspectorDetailPage() {
       setInspector(row);
       setCostForm({
         dailyCostUsd: row.dailyCostUsd != null ? String(row.dailyCostUsd) : '',
-        dailyBillableUsd: row.dailyBillableUsd != null ? String(row.dailyBillableUsd) : '',
       });
     }).catch(() => setInspector(null));
 
@@ -375,43 +372,23 @@ export function InspectorDetailPage() {
               <div className="text-xs text-slate-500">Daily CTC (QAR) · Admin only</div>
             </div>
           )}
-          {(isAdminUser || ['Coordinator', 'Manager'].includes(user?.role ?? '')) && (
-            <div className="rounded-lg bg-slate-50 p-3">
-              <div className="text-2xl font-bold text-navy">{formatMoney(inspector.dailyBillableUsd)}</div>
-              <div className="text-xs text-slate-500">Day rate / billable (QAR)</div>
-            </div>
-          )}
         </div>
 
-        {canEditBillable && (
+        {isAdminUser && (
           <div className="mt-6 pt-4 border-t border-slate-100 space-y-3">
-            <h3 className="text-sm font-semibold text-navy">
-              {isAdminUser ? 'Update CTC & billable' : 'Update day rate / billable'}
-            </h3>
+            <h3 className="text-sm font-semibold text-navy">Update daily CTC</h3>
             <p className="text-xs text-slate-500">
-              Billable is the commercial day rate used when assigning. CTC (employee cost) stays Admin-only.
+              Employee cost, Admin only. The client billable rate is set on the job type.
             </p>
-            <div className={`grid gap-3 max-w-lg ${isAdminUser ? 'sm:grid-cols-2' : ''}`}>
-              {isAdminUser && (
-                <div>
-                  <label className="text-xs text-slate-500">Daily CTC (QAR)</label>
-                  <input
-                    className="input mt-1"
-                    type="number"
-                    min="0"
-                    value={costForm.dailyCostUsd}
-                    onChange={(e) => setCostForm((f) => ({ ...f, dailyCostUsd: e.target.value }))}
-                  />
-                </div>
-              )}
+            <div className="grid gap-3 max-w-xs">
               <div>
-                <label className="text-xs text-slate-500">Day rate / billable (QAR)</label>
+                <label className="text-xs text-slate-500">Daily CTC (QAR)</label>
                 <input
                   className="input mt-1"
                   type="number"
                   min="0"
-                  value={costForm.dailyBillableUsd}
-                  onChange={(e) => setCostForm((f) => ({ ...f, dailyBillableUsd: e.target.value }))}
+                  value={costForm.dailyCostUsd}
+                  onChange={(e) => setCostForm({ dailyCostUsd: e.target.value })}
                 />
               </div>
             </div>
@@ -422,40 +399,23 @@ export function InspectorDetailPage() {
               disabled={savingCost}
               onClick={async () => {
                 setCostError('');
-                const dailyBillableUsd = Number(costForm.dailyBillableUsd);
-                if (!Number.isFinite(dailyBillableUsd)) {
-                  setCostError('Enter a valid billable amount (QAR).');
-                  return;
-                }
-                if (isAdminUser) {
-                  const dailyCostUsd = Number(costForm.dailyCostUsd);
-                  if (!Number.isFinite(dailyCostUsd)) {
-                    setCostError('Enter a valid CTC amount (QAR).');
-                    return;
-                  }
-                  setSavingCost(true);
-                  try {
-                    await api.updateInspectorCosts(inspector.id, { dailyCostUsd, dailyBillableUsd });
-                    await load();
-                  } catch (err) {
-                    setCostError(err instanceof Error ? err.message : 'Could not save costs');
-                  } finally {
-                    setSavingCost(false);
-                  }
+                const dailyCostUsd = Number(costForm.dailyCostUsd);
+                if (costForm.dailyCostUsd.trim() === '' || !Number.isFinite(dailyCostUsd)) {
+                  setCostError('Enter a valid CTC amount (QAR).');
                   return;
                 }
                 setSavingCost(true);
                 try {
-                  await api.updateInspectorCosts(inspector.id, { dailyBillableUsd });
+                  await api.updateInspectorCosts(inspector.id, { dailyCostUsd });
                   await load();
                 } catch (err) {
-                  setCostError(err instanceof Error ? err.message : 'Could not save billable rate');
+                  setCostError(err instanceof Error ? err.message : 'Could not save CTC');
                 } finally {
                   setSavingCost(false);
                 }
               }}
             >
-              {savingCost ? 'Saving…' : isAdminUser ? 'Save rates' : 'Save billable rate'}
+              {savingCost ? 'Saving…' : 'Save CTC'}
             </button>
           </div>
         )}

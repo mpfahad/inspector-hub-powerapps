@@ -3,9 +3,10 @@ import { prisma } from '../lib/prisma.js';
 import { rankInspectorsForJob } from './assignmentEngine.js';
 import { recordAudit } from './audit.js';
 import { notifyRoles, notifyUser } from './notifications.js';
-import { resolveDefaultPriceUsd } from './pricing.js';
+import { computeTeamPriceUsd, refreshAutoTeamPrice } from './pricing.js';
 import { rateForJobBasis } from './jobTypeRates.js';
 import { ensureAutoActivityLogs } from './autoActivityLogs.js';
+import { backfillAllocatedHours, rebalanceAllocatedHours } from './allocatedHours.js';
 
 /** Promote leftover statuses after workflow simplifications (no accept step, no post-assign QE). */
 export async function promoteAssignedJobsToActive() {
@@ -48,6 +49,7 @@ export async function promoteAssignedJobsToActive() {
     }
   }
 
+  await backfillAllocatedHours();
   await autoCloseJobsPastEndDate();
 
   // CM-053: refresh auto-logged hours to match estimatedHours (fixes rows created under old 8h default)
@@ -220,7 +222,7 @@ export async function releaseJobForAssignment(jobId: number, userEmail?: string)
 
 function parseDay(ymd?: string | null): Date | null {
   if (!ymd) return null;
-  const d = new Date(ymd.slice(0, 10) + 'T00:00:00');
+  const d = new Date(ymd.slice(0, 10) + 'T00:00:00Z');
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -279,10 +281,11 @@ export async function assignInspector(
     throw new Error('Demob date must be on or after mob date');
   }
 
-  const priceToStore =
+  const manualPrice =
     options?.agreedPriceUsd !== undefined && options.agreedPriceUsd !== null
       ? options.agreedPriceUsd
-      : job.agreedPriceUsd ?? (await resolveDefaultPriceUsd(job));
+      : null;
+  const previousTeamTotal = await computeTeamPriceUsd(jobId);
 
   const jobType =
     job.jobTypeId != null
@@ -290,13 +293,22 @@ export async function assignInspector(
       : null;
   const typeRate = rateForJobBasis(job.rateBasis, jobType);
 
-  /** Freeze rates onto the assignment (billable = job type / override; CTC Admin-only elsewhere). */
+  /** Freeze rates onto the assignment: billable from the job row / job type (in the job's rate basis); CTC Admin-only elsewhere. */
   const costSnapshot = {
     dailyCostUsd: inspector.dailyCostUsd ?? null,
     dailyBillableUsd:
       options?.dayRateUsd !== undefined && options.dayRateUsd !== null
         ? options.dayRateUsd
-        : typeRate ?? inspector.dailyBillableUsd ?? null,
+        : typeRate ?? null,
+  };
+  const applyPrice = async () => {
+    if (manualPrice != null) {
+      await prisma.job.update({ where: { id: jobId }, data: { agreedPriceUsd: manualPrice } });
+    } else {
+      await refreshAutoTeamPrice(jobId, previousTeamTotal);
+    }
+    const fresh = await prisma.job.findUnique({ where: { id: jobId }, select: { agreedPriceUsd: true } });
+    return fresh?.agreedPriceUsd ?? null;
   };
 
   const existingForInspector = job.assignments.find(
@@ -316,9 +328,7 @@ export async function assignInspector(
         ...costSnapshot,
       },
     });
-    if (priceToStore != null) {
-      await prisma.job.update({ where: { id: jobId }, data: { agreedPriceUsd: priceToStore } });
-    }
+    const priceToStore = await applyPrice();
     if (job.status !== 'Active') {
       await recordJobStatus(
         jobId,
@@ -346,6 +356,7 @@ export async function assignInspector(
         agreedPriceUsd: priceToStore,
       },
     });
+    await rebalanceAllocatedHours(jobId);
     await ensureAutoActivityLogs(jobId);
     return prisma.assignment.findUniqueOrThrow({
       where: { id: existingForInspector.id },
@@ -377,12 +388,7 @@ export async function assignInspector(
     include: { inspector: true },
   });
 
-  if (priceToStore != null) {
-    await prisma.job.update({
-      where: { id: jobId },
-      data: { agreedPriceUsd: priceToStore },
-    });
-  }
+  const priceToStore = await applyPrice();
 
   await recordJobStatus(
     jobId,
@@ -421,8 +427,9 @@ export async function assignInspector(
     },
   });
 
+  await rebalanceAllocatedHours(jobId);
   await ensureAutoActivityLogs(jobId);
-  return assignment;
+  return prisma.assignment.findUniqueOrThrow({ where: { id: assignment.id }, include: { inspector: true } });
 }
 
 /** Remove one open team member without cancelling the whole job. */
@@ -439,6 +446,7 @@ export async function removeAssignmentFromTeam(
   if (!['Proposed', 'PendingAcceptance', 'Accepted', 'Active'].includes(assignment.status)) {
     throw new Error('Assignment is not open');
   }
+  const previousTeamTotal = await computeTeamPriceUsd(assignment.jobId);
 
   await prisma.assignment.update({
     where: { id: assignmentId },
@@ -448,6 +456,8 @@ export async function removeAssignmentFromTeam(
       rejectReason: 'Removed from team by coordinator',
     },
   });
+  await refreshAutoTeamPrice(assignment.jobId, previousTeamTotal);
+  await rebalanceAllocatedHours(assignment.jobId);
 
   await recordAudit({
     userId,
@@ -578,6 +588,12 @@ export async function completeJob(
   if (job.status !== 'Active' && job.status !== 'PendingAcceptance') {
     throw new Error('Only active jobs can be marked complete');
   }
+  const previousTeamTotal = await computeTeamPriceUsd(jobId);
+  const typedPrice =
+    options?.agreedPriceUsd != null &&
+    (job.agreedPriceUsd == null || Math.abs(options.agreedPriceUsd - job.agreedPriceUsd) >= 0.01)
+      ? options.agreedPriceUsd
+      : null;
 
   if (options?.members?.length) {
     for (const m of options.members) {
@@ -606,6 +622,7 @@ export async function completeJob(
   }
 
   // CM-053: sync schedule auto-logs to Est. hours before closing
+  await rebalanceAllocatedHours(jobId);
   await ensureAutoActivityLogs(jobId);
 
   await prisma.job.update({
@@ -614,9 +631,10 @@ export async function completeJob(
       closingComments: comments,
       completedAt: new Date(),
       completedByEmail: userEmail,
-      ...(options?.agreedPriceUsd != null ? { agreedPriceUsd: options.agreedPriceUsd } : {}),
+      ...(typedPrice != null ? { agreedPriceUsd: typedPrice } : {}),
     },
   });
+  if (typedPrice == null) await refreshAutoTeamPrice(jobId, previousTeamTotal);
 
   // Close all open team members (multi-PAX), not only the acting inspector.
   await prisma.assignment.updateMany({

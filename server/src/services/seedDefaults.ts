@@ -57,16 +57,48 @@ export async function ensureClientCoordinates() {
   }
 }
 
-/** Remap jobs still on legacy US sample cities to Qatar. */
+/**
+ * Remap jobs still on legacy US sample cities to Qatar. Job coordinates are only ever
+ * entered by staff (CM-068); the map derives the pin from the location name otherwise.
+ */
 export async function ensureJobCoordinates() {
-  const jobs = await prisma.job.findMany({
-    select: { id: true, location: true, latitude: true, longitude: true },
-  });
+  const jobs = await prisma.job.findMany({ select: { id: true, location: true } });
   for (const job of jobs) {
-    const patch = migrateEntityToQatar(job.location, job.latitude, job.longitude);
-    if (!patch) continue;
-    await prisma.job.update({ where: { id: job.id }, data: patch });
+    const qatarName = qatarLocationForLegacy(job.location);
+    if (!qatarName) continue;
+    await prisma.job.update({
+      where: { id: job.id },
+      data: { location: qatarName, latitude: null, longitude: null },
+    });
   }
+}
+
+/**
+ * CM-068 one-off: jobs used to copy the client's (or location name's) coordinates on save.
+ * Clear those derived values so only staff-entered job coordinates remain.
+ */
+export async function clearDerivedJobCoordinates() {
+  const marker = 'backfill.job-coords-cm068';
+  if (await prisma.auditEvent.findFirst({ where: { action: marker }, select: { id: true } })) return;
+  const jobs = await prisma.job.findMany({
+    where: { latitude: { not: null }, longitude: { not: null } },
+    select: { id: true, location: true, latitude: true, longitude: true, client: true },
+  });
+  const same = (a: number | null, b: number | null) => a != null && b != null && Math.abs(a - b) < 1e-6;
+  let cleared = 0;
+  for (const j of jobs) {
+    const derived = [
+      { latitude: j.client.latitude, longitude: j.client.longitude },
+      geocodeSampleLocation(j.location),
+      geocodeSampleLocation(j.client.location),
+    ].some((p) => p && same(p.latitude, j.latitude) && same(p.longitude, j.longitude));
+    if (!derived) continue;
+    await prisma.job.update({ where: { id: j.id }, data: { latitude: null, longitude: null } });
+    cleared += 1;
+  }
+  await prisma.auditEvent.create({
+    data: { action: marker, entityType: 'Job', payload: JSON.stringify({ cleared, checked: jobs.length }) },
+  });
 }
 
 export async function ensureInspectorCostHistoryBaseline() {
@@ -110,6 +142,7 @@ export async function applyProductDefaults() {
   await purgeInspectorLogins();
   await ensureClientCoordinates();
   await ensureJobCoordinates();
+  await clearDerivedJobCoordinates();
   await ensurePriceChartDefaults();
   await ensureInspectorCostHistoryBaseline();
 }

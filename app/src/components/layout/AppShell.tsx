@@ -5,6 +5,7 @@ import { api, type Department } from '../../lib/api';
 import { rememberDeptCode } from '../../context/DepartmentContext';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from './ThemeToggle';
+import { WhatsNewBanner } from './WhatsNewBanner';
 
 const deptChildLinks = [
   { suffix: '', label: 'Dashboard' },
@@ -222,6 +223,7 @@ export function AppShell() {
         </div>
       </aside>
       <main className="flex-1 overflow-auto p-6 lg:p-8">
+        <WhatsNewBanner />
         <Outlet />
       </main>
     </div>

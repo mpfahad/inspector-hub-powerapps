@@ -7,7 +7,8 @@ import {
   STAFF_ROLES,
   staffDepartmentWhere,
 } from '../services/authz.js';
-import { resolveCoords } from '../lib/geo.js';
+import { resolveCoords, resolvePin } from '../lib/geo.js';
+import { loadSiteLookup } from './locations.js';
 import { sendRouteError } from '../lib/httpErrors.js';
 
 const router = Router();
@@ -68,21 +69,27 @@ router.get('/', async (req, res) => {
     }),
   ]);
 
+  const siteLookup = await loadSiteLookup();
+  let unpinned = 0;
   const mappedJobs = jobs
     .map((j) => {
       const stage = stageForStatus(j.status);
       if (!stage) return null;
-      const coords = resolveCoords(j, j.client);
-      const latitude = coords?.lat ?? j.latitude ?? j.client.latitude ?? null;
-      const longitude = coords?.lng ?? j.longitude ?? j.client.longitude ?? null;
-      if (latitude == null || longitude == null) return null;
+      const pin = resolvePin(j, j.client, siteLookup);
+      if (!pin) {
+        unpinned += 1;
+        return null;
+      }
+      const { lat: latitude, lng: longitude } = pin;
       return {
         id: j.id,
         ref: j.ref,
         title: j.title,
         status: j.status,
         stage,
-        location: j.location ?? j.client.location,
+        location: j.location,
+        /** job = coordinates on the job; site = job location's pin; client = approximate (client address). */
+        pinSource: pin.source,
         clientId: j.clientId,
         clientName: j.client.name,
         departmentId: j.departmentId,
@@ -132,6 +139,7 @@ router.get('/', async (req, res) => {
   res.json({
     clients: mappedClients,
     jobs: mappedJobs,
+    unpinnedJobs: unpinned,
   });
 });
 

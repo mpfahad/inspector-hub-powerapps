@@ -1,0 +1,94 @@
+import type { UserRole } from '@prisma/client';
+import { prisma } from '../lib/prisma.js';
+
+type ReleaseItem = { title: string; body: string; roles: UserRole[] };
+export type Release = { id: string; date: string; title: string; items: ReleaseItem[] };
+
+const STAFF: UserRole[] = ['Coordinator', 'Manager', 'Admin'];
+const STAFF_FIN: UserRole[] = ['Coordinator', 'Manager', 'Admin', 'Finance'];
+
+/** Newest first. Add a release here; users get a bell notification + banner on next login. */
+export const RELEASES: Release[] = [
+  {
+    id: '2026-12-23',
+    date: '2026-12-23',
+    title: "What's new in Inspection Hub — December 2026",
+    items: [
+      {
+        title: 'Location pick-list',
+        body: 'Job Location is now a list of Qatar sites (Doha, Mesaieed (MIC), Ras Laffan (RLIC)…). Type to filter, or add a new place with “+ Add … to the list”. The list is managed under Settings → Job locations.',
+        roles: STAFF,
+      },
+      {
+        title: 'Number of days',
+        body: 'New job, Edit job, Job detail and board cards show the number of days between start and end (both days included).',
+        roles: STAFF,
+      },
+      {
+        title: 'Search when assigning inspectors',
+        body: 'The inspector field in New job and Manage team is a search box (name or employee no.). Your job’s own department is listed first.',
+        roles: STAFF,
+      },
+      {
+        title: 'Quick scheduling from the Planner',
+        body: 'Click or drag across days on an inspector’s row in the Planner to add them to an open job or create a short job, with double-booking and leave warnings.',
+        roles: STAFF,
+      },
+      {
+        title: 'Cancelled jobs',
+        body: 'The Jobs board has a Cancelled column with the reason. Reports show a Cancelled jobs count and list. Cancelled jobs no longer count toward utilization, activity or cost figures.',
+        roles: STAFF_FIN,
+      },
+      {
+        title: 'One billable rate per job type',
+        body: 'The day / hour rate on each job type is the client billable rate. Job Price is calculated automatically as the team total (days × day rate, or hours × hour rate) unless you type a different price. Billable rate is no longer on the inspector profile.',
+        roles: STAFF_FIN,
+      },
+      {
+        title: 'Allocated hours on team jobs',
+        body: 'Est. hours are now split across the team by days on site, so a 64 h job with two inspectors shows 64 h allocated (not 128 h) in progress, planner and dashboard load.',
+        roles: STAFF,
+      },
+    ],
+  },
+];
+
+export function releasesForRole(role: UserRole): Release[] {
+  return RELEASES.map((r) => ({ ...r, items: r.items.filter((i) => i.roles.includes(role)) })).filter(
+    (r) => r.items.length > 0
+  );
+}
+
+/** Hash on the current page; the app banner re-opens when it sees it. */
+export const WHATS_NEW_LINK = '#whats-new';
+
+/** Post one bell notification per release per user (idempotent by title). */
+export async function postReleaseNotifications() {
+  const users = await prisma.user.findMany({ select: { email: true, role: true } });
+  let created = 0;
+  await prisma.notification.updateMany({
+    where: { title: { in: RELEASES.map((r) => r.title) }, NOT: { link: WHATS_NEW_LINK } },
+    data: { link: WHATS_NEW_LINK },
+  });
+  for (const release of RELEASES) {
+    for (const u of users) {
+      const items = release.items.filter((i) => i.roles.includes(u.role));
+      if (items.length === 0) continue;
+      const exists = await prisma.notification.findFirst({
+        where: { userEmail: u.email, title: release.title },
+        select: { id: true },
+      });
+      if (exists) continue;
+      await prisma.notification.create({
+        data: {
+          userEmail: u.email,
+          title: release.title,
+          body: `${items.map((i) => i.title).join(' · ')}. Open for details.`,
+          link: WHATS_NEW_LINK,
+        },
+      });
+      created += 1;
+    }
+  }
+  return created;
+}

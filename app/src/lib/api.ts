@@ -306,11 +306,15 @@ export const api = {
     ),
 
   clients: () => request<Client[]>('/api/clients'),
+  releaseNotes: () => request<ReleaseNote[]>('/api/release-notes'),
   locations: (opts?: { all?: boolean }) =>
     request<JobLocation[]>(`/api/locations${opts?.all ? '?all=1' : ''}`),
   createLocation: (name: string) =>
     request<JobLocation>('/api/locations', { method: 'POST', body: JSON.stringify({ name }) }),
-  updateLocation: (id: number, data: { name?: string; active?: boolean }) =>
+  updateLocation: (
+    id: number,
+    data: { name?: string; active?: boolean; latitude?: number | null; longitude?: number | null }
+  ) =>
     request<JobLocation>(`/api/locations/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteLocation: (id: number) => request<{ ok: boolean }>(`/api/locations/${id}`, { method: 'DELETE' }),
   createClient: (data: {
@@ -653,9 +657,18 @@ export type InspectorCert = {
   certification: Certification;
 };
 
+export type ReleaseNote = {
+  id: string;
+  date: string;
+  title: string;
+  items: { title: string; body: string }[];
+};
+
 export type JobLocation = {
   id: number;
   name: string;
+  latitude?: number | null;
+  longitude?: number | null;
   active: boolean;
   sortOrder: number;
 };
@@ -719,6 +732,9 @@ export type Job = {
   agreedPriceUsd?: number | null;
   suggestedPriceUsd?: number | null;
   location?: string | null;
+  /** CM-068: staff-entered exact pin (null = use the location's pin). */
+  latitude?: number | null;
+  longitude?: number | null;
   certSummary?: JobCertSummary;
   /** Pipeline only: latest Cancelled history row (reason / by / when). */
   statusHistory?: { toStatus: string; note?: string | null; createdAt: string; userEmail?: string | null }[];
@@ -884,6 +900,7 @@ export type CreateJobPayload = {
   ref: string; title: string; clientId: number; departmentId: number;
   jobTypeId?: number;
   scope?: string; location?: string; startDate: string; endDate: string;
+  latitude?: number | null; longitude?: number | null;
   priority?: string; estimatedHours?: number; certificationIds?: number[];
   requiresQeApproval?: boolean;
   requiredInspectorCount?: number;
@@ -1036,6 +1053,8 @@ export type UpdateJobPayload = {
   title?: string;
   scope?: string;
   location?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   startDate?: string;
   endDate?: string;
   priority?: string;
@@ -1368,12 +1387,16 @@ export type MapJob = {
   departmentId?: number;
   latitude: number;
   longitude: number;
+  /** job = coordinates on the job; site = job location's pin; client = approximate (client address). */
+  pinSource?: 'job' | 'site' | 'client';
   inspectors?: { id: number; name: string; employeeNo: string }[];
 };
 
 export type MapData = {
   clients: MapClient[];
   jobs: MapJob[];
+  /** Open/completed jobs with no pin at all (no coordinates, unknown location, client without address). */
+  unpinnedJobs?: number;
 };
 
 export type PriceChartData = {

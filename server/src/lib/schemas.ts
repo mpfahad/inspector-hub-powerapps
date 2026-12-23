@@ -19,6 +19,9 @@ export const teamSlotSchema = z.object({
   dayRateUsd: optionalUsd,
 });
 
+const jobLatitude = z.number().finite().min(-90).max(90).nullable().optional();
+const jobLongitude = z.number().finite().min(-180).max(180).nullable().optional();
+
 export const createJobSchema = z.object({
   ref: z.string().trim().min(1).max(80),
   title: z.string().trim().min(1).max(200),
@@ -26,6 +29,9 @@ export const createJobSchema = z.object({
   departmentId: z.coerce.number().int().positive(),
   scope: z.string().trim().max(8000).optional().nullable(),
   location: z.string().trim().max(200).optional().nullable(),
+  /** CM-068: optional exact site pin (both or neither). */
+  latitude: jobLatitude,
+  longitude: jobLongitude,
   startDate: z.string().min(8),
   endDate: z.string().min(8),
   priority: z.string().trim().max(40).optional(),
@@ -107,6 +113,8 @@ export const updateJobSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   scope: z.string().trim().max(8000).optional().nullable(),
   location: z.string().trim().max(200).optional().nullable(),
+  latitude: jobLatitude,
+  longitude: jobLongitude,
   startDate: z.string().min(8).optional(),
   endDate: z.string().min(8).optional(),
   priority: z.string().trim().max(40).optional(),

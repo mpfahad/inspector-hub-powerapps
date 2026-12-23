@@ -841,8 +841,8 @@ export function ClientsPage() {
         <div>
           <h1 className="text-2xl font-bold text-navy">Clients</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Clients with coordinates appear on the Jobs map. Known Qatar place names (e.g. Doha, Ras Laffan)
-            are geocoded automatically when lat/lng are left blank.
+            Jobs are pinned on the map at their own job location. A client's office pin is optional — it
+            shows only when "Show client offices" is ticked, and as an approximate pin for jobs without a location.
           </p>
         </div>
         <button
@@ -886,7 +886,7 @@ export function ClientsPage() {
               />
             </div>
             <div>
-              <label className="text-xs text-slate-500">Location (city / area)</label>
+              <label className="text-xs text-slate-500">Office location (city / area)</label>
               <input
                 className="input mt-1"
                 placeholder="e.g. Doha, Ras Laffan, Al Khor"
@@ -895,7 +895,7 @@ export function ClientsPage() {
               />
             </div>
             <div>
-              <label className="text-xs text-slate-500">Latitude (optional)</label>
+              <label className="text-xs text-slate-500">Office latitude (optional)</label>
               <input
                 className="input mt-1"
                 type="number"
@@ -905,7 +905,7 @@ export function ClientsPage() {
               />
             </div>
             <div>
-              <label className="text-xs text-slate-500">Longitude (optional)</label>
+              <label className="text-xs text-slate-500">Office longitude (optional)</label>
               <input
                 className="input mt-1"
                 type="number"
@@ -915,6 +915,10 @@ export function ClientsPage() {
               />
             </div>
           </div>
+          <p className="text-xs text-slate-500">
+            Client office / head office only. Jobs are pinned on the map at each job’s own location (one client can
+            have many sites); the office is used only when a job has no location.
+          </p>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn-primary" disabled={saving}>
@@ -939,10 +943,12 @@ export function ClientsPage() {
               </div>
               <div className="flex flex-col items-end gap-2 shrink-0">
                 {onMap(c) ? (
-                  <span className="badge bg-teal/10 text-teal">On map</span>
+                  <span className="badge bg-slate-100 text-slate-600" title="Client office coordinates">
+                    Office pinned
+                  </span>
                 ) : (
-                  <span className="badge bg-amber-50 text-amber-800" title="Add lat/lng or a known Qatar place name">
-                    No map pin
+                  <span className="badge bg-slate-50 text-slate-500" title="Optional — job pins use the job location">
+                    No office pin
                   </span>
                 )}
                 <button type="button" className="text-xs text-teal hover:underline" onClick={() => startEdit(c)}>
@@ -952,7 +958,7 @@ export function ClientsPage() {
             </div>
             {onMap(c) && (
               <p className="text-xs text-slate-400 mt-2">
-                {c.latitude!.toFixed(4)}, {c.longitude!.toFixed(4)}
+                Office: {c.latitude!.toFixed(4)}, {c.longitude!.toFixed(4)}
               </p>
             )}
           </div>

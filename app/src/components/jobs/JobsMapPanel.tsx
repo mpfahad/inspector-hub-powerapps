@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -89,11 +89,13 @@ export function JobsMapPanel({
     return data.jobs.filter((j) => matchesFilter(j.stage, filter));
   }, [data, filter]);
 
+  const [showOffices, setShowOffices] = useState(false);
+
   const visibleClients = useMemo(() => {
-    if (!data) return [];
+    if (!data || !showOffices) return [];
     if (filter === 'all') return data.clients;
-    return data.clients.filter((c) => c.counts[filter] > 0);
-  }, [data, filter]);
+    return data.clients.filter((c) => (c.counts as Record<string, number>)[filter] > 0);
+  }, [data, filter, showOffices]);
 
   const summary = useMemo(() => {
     if (!data) return { new: 0, active: 0, completed: 0 };
@@ -138,13 +140,9 @@ export function JobsMapPanel({
     layer.clearLayers();
     const points: [number, number][] = [];
 
+    // CM-068: client offices are an optional reference layer (grey rings), not job sites.
     for (const client of visibleClients) {
       if (client.latitude == null || client.longitude == null) continue;
-      const primary =
-        filter !== 'all' && client.counts[filter] > 0
-          ? filter
-          : client.primaryStage ?? 'new';
-      const style = STAGE_STYLE[primary];
       const tagBits = [
         client.counts.active ? `<span style="color:#059669">${client.counts.active} active</span>` : null,
         client.counts.new ? `<span style="color:#2563eb">${client.counts.new} new</span>` : null,
@@ -155,29 +153,40 @@ export function JobsMapPanel({
 
       points.push([client.latitude, client.longitude]);
       L.circleMarker([client.latitude, client.longitude], {
-        radius: compact ? 9 : 11,
-        color: style.color,
-        fillColor: style.color,
-        fillOpacity: 0.9,
+        radius: compact ? 8 : 10,
+        color: '#475569',
+        fillColor: '#ffffff',
+        fillOpacity: 0.6,
         weight: 2,
+        dashArray: '3 3',
       })
         .bindPopup(
-          `<strong>${escapeHtml(client.name)}</strong><br/>` +
+          `<strong>${escapeHtml(client.name)}</strong> <span style="color:#64748b">(client office)</span><br/>` +
             `${escapeHtml(client.location ?? '—')}<br/>` +
-            `<strong style="color:${style.color}">${style.label}</strong> site tag<br/>` +
             (tagBits || 'No jobs')
         )
         .addTo(layer);
     }
 
-    const offsetByClient = new Map<number, number>();
+    // Jobs sharing the same spot fan out slightly so each stays clickable.
+    const offsetBySpot = new Map<string, number>();
     for (const job of visibleJobs) {
-      const n = offsetByClient.get(job.clientId) ?? 0;
-      offsetByClient.set(job.clientId, n + 1);
+      const spot = `${job.latitude.toFixed(4)},${job.longitude.toFixed(4)}`;
+      const n = offsetBySpot.get(spot) ?? 0;
+      offsetBySpot.set(spot, n + 1);
       const angle = (n * 55 * Math.PI) / 180;
-      const lat = job.latitude + Math.cos(angle) * 0.012;
-      const lng = job.longitude + Math.sin(angle) * 0.012;
+      const r = n === 0 ? 0 : 0.008 + 0.002 * Math.floor(n / 6);
+      const lat = job.latitude + Math.cos(angle) * r;
+      const lng = job.longitude + Math.sin(angle) * r;
       const style = STAGE_STYLE[job.stage];
+      const approximate = job.pinSource === 'client';
+      const whereLine = approximate
+        ? `<div style="font-size:11px;color:#b45309;margin-top:4px">Approximate: client office (no job location)</div>`
+        : job.location
+          ? `<div style="font-size:11px;color:#334155;margin-top:4px">${escapeHtml(job.location)}${
+              job.pinSource === 'job' ? ' · exact pin' : ''
+            }</div>`
+          : `<div style="font-size:11px;color:#334155;margin-top:4px">Exact pin</div>`;
       const href = jobHref(job.id, deptCode);
       const inspectors = job.inspectors ?? [];
       const inspectorLine =
@@ -188,17 +197,18 @@ export function JobsMapPanel({
             }:</span> ${inspectors.map((i) => escapeHtml(i.name)).join(', ')}</div>`;
       points.push([lat, lng]);
       L.circleMarker([lat, lng], {
-        radius: compact ? 5 : 6,
-        color: '#fff',
-        fillColor: style.color,
+        radius: compact ? 6 : 7,
+        color: approximate ? style.color : '#fff',
+        fillColor: approximate ? '#fff' : style.color,
         fillOpacity: 1,
-        weight: 2,
+        weight: approximate ? 3 : 2,
       })
         .bindPopup(
           `<div style="min-width:180px;max-width:260px">` +
             `<div style="font-weight:600;color:#1e3a5f;font-size:13px">${escapeHtml(job.ref)}</div>` +
             `<div style="font-size:12px;margin-top:2px">${escapeHtml(job.title)}</div>` +
             `<div style="font-size:11px;color:#64748b;margin-top:4px">${escapeHtml(job.clientName)}</div>` +
+            whereLine +
             `<div style="margin-top:6px;font-size:11px"><span style="color:${style.color};font-weight:600">${style.label}</span></div>` +
             inspectorLine +
             `<div style="margin-top:10px">` +
@@ -239,7 +249,8 @@ export function JobsMapPanel({
             <h2 className={`font-semibold text-navy ${compact ? 'text-sm' : 'text-base'}`}>Jobs map</h2>
             {!compact && (
               <p className="text-xs text-slate-500 mt-0.5">
-                Large dots = client sites. Small dots = jobs. Scroll to zoom.
+                Each dot is a job at its site. Hollow dot = approximate (client office, no job location). Scroll to
+                zoom.
               </p>
             )}
           </div>
@@ -318,8 +329,13 @@ export function JobsMapPanel({
             {STAGE_STYLE[stage].label}
           </span>
         ))}
+        <label className="inline-flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox" checked={showOffices} onChange={(e) => setShowOffices(e.target.checked)} />
+          Show client offices
+        </label>
         <span className="ml-auto truncate">
           {visibleJobs.length} job{visibleJobs.length === 1 ? '' : 's'}
+          {data?.unpinnedJobs ? ` · ${data.unpinnedJobs} without a location` : ''}
           {!compact && (
             <>
               {' · '}

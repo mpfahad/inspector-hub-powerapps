@@ -17,7 +17,6 @@ import { recordAudit } from '../services/audit.js';
 import { certSummaryForJob } from '../services/jobCerts.js';
 import { computeTeamPriceUsd, refreshAutoTeamPrice, resolveDefaultPriceUsd } from '../services/pricing.js';
 import { rateForJobBasis } from '../services/jobTypeRates.js';
-import { geocodeSampleLocation } from '../lib/geo.js';
 import {
   assertCanAccessDepartment,
   assertCanAccessJob,
@@ -83,14 +82,20 @@ function withCertSummary<T extends Parameters<typeof certSummaryForJob>[0]>(job:
   return { ...job, certSummary: certSummaryForJob(job) };
 }
 
-async function coordsForJob(clientId: number, location?: string | null) {
-  const fromLocation = geocodeSampleLocation(location);
-  if (fromLocation) return fromLocation;
-  const client = await prisma.client.findUnique({ where: { id: clientId } });
-  if (client?.latitude != null && client?.longitude != null) {
-    return { latitude: client.latitude, longitude: client.longitude };
-  }
-  return geocodeSampleLocation(client?.location) ?? null;
+/**
+ * CM-068: job coordinates are only what staff typed (both or neither). Without them the
+ * map uses the job location's pin, and only falls back to the client address.
+ */
+function jobCoordsFromBody(body: Record<string, unknown>):
+  | { latitude: number | null; longitude: number | null }
+  | undefined
+  | 'invalid' {
+  if (body.latitude === undefined && body.longitude === undefined) return undefined;
+  const lat = body.latitude as number | null | undefined;
+  const lng = body.longitude as number | null | undefined;
+  if (lat == null && lng == null) return { latitude: null, longitude: null };
+  if (lat == null || lng == null) return 'invalid';
+  return { latitude: lat, longitude: lng };
 }
 
 router.get('/', async (req, res) => {
@@ -272,7 +277,11 @@ router.post('/', requireRole(...STAFF_ROLES), validateBody(createJobSchema), asy
     return;
   }
   const location = body.location ? String(body.location) : null;
-  const coords = await coordsForJob(clientId, location);
+  const coords = jobCoordsFromBody(body);
+  if (coords === 'invalid') {
+    res.status(400).json({ error: 'Enter both latitude and longitude, or leave coordinates blank' });
+    return;
+  }
   let certificationIds = (body.certificationIds as number[] | undefined) ?? [];
   const jobTypeId = body.jobTypeId ? Number(body.jobTypeId) : null;
   if (certificationIds.length === 0 && jobTypeId) {
@@ -428,10 +437,11 @@ router.put('/:id', requireRole(...STAFF_ROLES), validateBody(updateJobSchema), a
     }
   }
 
-  const nextClientId = body.clientId !== undefined ? Number(body.clientId) : existing.clientId;
-  const nextLocation =
-    body.location !== undefined ? (body.location ? String(body.location) : null) : existing.location;
-  const coords = await coordsForJob(nextClientId, nextLocation);
+  const coords = jobCoordsFromBody(body);
+  if (coords === 'invalid') {
+    res.status(400).json({ error: 'Enter both latitude and longitude, or leave coordinates blank' });
+    return;
+  }
 
   if (body.departmentId !== undefined) {
     try {
@@ -446,8 +456,8 @@ router.put('/:id', requireRole(...STAFF_ROLES), validateBody(updateJobSchema), a
     title: body.title !== undefined ? String(body.title) : undefined,
     scope: body.scope !== undefined ? (body.scope ? String(body.scope) : null) : undefined,
     location: body.location !== undefined ? (body.location ? String(body.location) : null) : undefined,
-    latitude: coords?.latitude ?? undefined,
-    longitude: coords?.longitude ?? undefined,
+    latitude: coords ? coords.latitude : undefined,
+    longitude: coords ? coords.longitude : undefined,
     endDate: body.endDate ? new Date(String(body.endDate)) : undefined,
     priority: body.priority !== undefined ? String(body.priority) : undefined,
     estimatedHours: body.estimatedHours !== undefined ? Number(body.estimatedHours) : undefined,

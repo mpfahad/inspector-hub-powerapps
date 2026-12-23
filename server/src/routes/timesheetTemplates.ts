@@ -4,7 +4,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { authMiddleware, requireRole } from '../middleware/auth.js';
-import { assertCanAccessJob, STAFF_PLUS_FINANCE } from '../services/authz.js';
+import { assertCanAccessJob, STAFF_PLUS_FINANCE, STAFF_ROLES } from '../services/authz.js';
 import { ensureDocumentsSubdir, safeStoredName } from '../lib/documents.js';
 import { sendRouteError } from '../lib/httpErrors.js';
 import { validateBody } from '../lib/validate.js';
@@ -18,6 +18,9 @@ import { ensureSampleTimesheetPlaceholders } from '../services/timesheetPlacehol
 const router = Router();
 router.use(authMiddleware);
 router.use(requireRole(...STAFF_PLUS_FINANCE));
+
+/** Template / placeholder changes are Coordinator, Manager, Admin only; Finance keeps read + fill. */
+const canManageTemplates = requireRole(...STAFF_ROLES);
 
 const placeholderSchema = z.object({
   key: z
@@ -54,7 +57,7 @@ router.get('/placeholders', async (_req, res) => {
   res.json(rows);
 });
 
-router.post('/placeholders', validateBody(placeholderSchema), async (req, res) => {
+router.post('/placeholders', canManageTemplates, validateBody(placeholderSchema), async (req, res) => {
   const body = req.body as z.infer<typeof placeholderSchema>;
   try {
     const row = await prisma.timesheetPlaceholder.create({
@@ -72,7 +75,7 @@ router.post('/placeholders', validateBody(placeholderSchema), async (req, res) =
   }
 });
 
-router.put('/placeholders/:id', validateBody(placeholderSchema.partial()), async (req, res) => {
+router.put('/placeholders/:id', canManageTemplates, validateBody(placeholderSchema.partial()), async (req, res) => {
   const id = Number(req.params.id);
   const body = req.body as Partial<z.infer<typeof placeholderSchema>>;
   try {
@@ -92,7 +95,7 @@ router.put('/placeholders/:id', validateBody(placeholderSchema.partial()), async
   }
 });
 
-router.delete('/placeholders/:id', async (req, res) => {
+router.delete('/placeholders/:id', canManageTemplates, async (req, res) => {
   const id = Number(req.params.id);
   await prisma.timesheetPlaceholder.delete({ where: { id } }).catch(() => null);
   res.json({ ok: true });
@@ -113,7 +116,7 @@ router.get('/templates/sample.docx', async (_req, res) => {
   res.send(buf);
 });
 
-router.post('/templates', validateBody(uploadTemplateSchema), async (req, res) => {
+router.post('/templates', canManageTemplates, validateBody(uploadTemplateSchema), async (req, res) => {
   try {
     const body = req.body as z.infer<typeof uploadTemplateSchema>;
     const lower = body.fileName.toLowerCase();
@@ -146,7 +149,7 @@ router.post('/templates', validateBody(uploadTemplateSchema), async (req, res) =
   }
 });
 
-router.patch('/templates/:id', async (req, res) => {
+router.patch('/templates/:id', canManageTemplates, async (req, res) => {
   const id = Number(req.params.id);
   const data: { name?: string; description?: string | null; active?: boolean } = {};
   if (req.body.name !== undefined) data.name = String(req.body.name);
@@ -159,7 +162,7 @@ router.patch('/templates/:id', async (req, res) => {
   res.json(rest);
 });
 
-router.delete('/templates/:id', async (req, res) => {
+router.delete('/templates/:id', canManageTemplates, async (req, res) => {
   const id = Number(req.params.id);
   const row = await prisma.timesheetDocTemplate.findUnique({ where: { id } });
   if (row) {

@@ -20,6 +20,7 @@ import {
   type TeamSlot,
 } from '../components/jobs/TeamSlotsEditor';
 import { LocationPicker } from '../components/jobs/LocationPicker';
+import { CoordinatesInput, coordsPayload } from '../components/jobs/CoordinatesInput';
 
 type AssignMode = 'later' | 'now';
 type AssignmentShape = 'single' | 'team';
@@ -97,6 +98,7 @@ export function JobNewPage() {
     clientId: '',
     scope: '',
     location: '',
+    coords: '',
     startDate: '',
     endDate: '',
     priority: 'Normal',
@@ -289,7 +291,9 @@ export function JobNewPage() {
         : undefined;
 
     try {
+      const coords = coordsPayload(form.coords);
       const job = await api.createJob({
+        ...coords,
         ref: form.ref,
         title: form.title,
         jobTypeId: form.jobTypeId ? Number(form.jobTypeId) : undefined,
@@ -486,6 +490,14 @@ export function JobNewPage() {
         <div>
           <label className="text-xs font-medium">Location</label>
           <LocationPicker value={form.location} onChange={(location) => setForm((f) => ({ ...f, location }))} />
+        </div>
+        <div>
+          <label className="text-xs font-medium">Site coordinates (optional)</label>
+          <CoordinatesInput
+            value={form.coords}
+            onChange={(coords) => setForm((f) => ({ ...f, coords }))}
+            hint="For an exact pin on the map. Leave blank to pin the job at the selected location."
+          />
         </div>
         <div className="grid grid-cols-3 gap-4">
           <div>

@@ -38,17 +38,39 @@ export function normalizeLocation(value?: string | null): string | null {
   );
 }
 
-export function resolveCoords(primary: GeoPoint, fallback?: GeoPoint | null): { lat: number; lng: number } | null {
-  const lat = primary.latitude ?? fallback?.latitude;
-  const lng = primary.longitude ?? fallback?.longitude;
-  if (lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng)) {
-    return { lat, lng };
+export type SiteLookup = (location?: string | null) => { latitude: number; longitude: number } | null;
+
+export type PinSource = 'job' | 'site' | 'client';
+
+function validPair(lat?: number | null, lng?: number | null) {
+  return lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng);
+}
+
+/**
+ * CM-068: the primary point (job) wins over the fallback (client):
+ * own coordinates → own location name (site list, then built-in names) → fallback coordinates → fallback name.
+ */
+export function resolvePin(
+  primary: GeoPoint,
+  fallback?: GeoPoint | null,
+  siteLookup?: SiteLookup
+): { lat: number; lng: number; source: PinSource } | null {
+  if (validPair(primary.latitude, primary.longitude)) {
+    return { lat: primary.latitude!, lng: primary.longitude!, source: 'job' };
   }
-  // Fall back to known Qatar place-name lookup when lat/lng were never stored.
-  const sample =
-    geocodeSampleLocation(primary.location) ?? geocodeSampleLocation(fallback?.location ?? null);
-  if (sample) return { lat: sample.latitude, lng: sample.longitude };
+  const site = siteLookup?.(primary.location) ?? geocodeSampleLocation(primary.location);
+  if (site) return { lat: site.latitude, lng: site.longitude, source: 'site' };
+  if (fallback && validPair(fallback.latitude, fallback.longitude)) {
+    return { lat: fallback.latitude!, lng: fallback.longitude!, source: 'client' };
+  }
+  const fb = fallback ? siteLookup?.(fallback.location) ?? geocodeSampleLocation(fallback.location) : null;
+  if (fb) return { lat: fb.latitude, lng: fb.longitude, source: 'client' };
   return null;
+}
+
+export function resolveCoords(primary: GeoPoint, fallback?: GeoPoint | null): { lat: number; lng: number } | null {
+  const pin = resolvePin(primary, fallback);
+  return pin ? { lat: pin.lat, lng: pin.lng } : null;
 }
 
 export function resolveLocationString(primary: GeoPoint, fallback?: GeoPoint | null): string | null {

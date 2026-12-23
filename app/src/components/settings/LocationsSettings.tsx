@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type JobLocation } from '../../lib/api';
+import { formatCoordinates } from '../../lib/coords';
+import { CoordinatesInput, coordsPayload } from '../jobs/CoordinatesInput';
 
 /** CM-059: Admin manages the job location pick-list. */
 export function LocationsSettings() {
@@ -7,6 +9,7 @@ export function LocationsSettings() {
   const [newName, setNewName] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
+  const [editCoords, setEditCoords] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +48,7 @@ export function LocationsSettings() {
 
   const saveEdit = (id: number) =>
     run(async () => {
-      await api.updateLocation(id, { name: editName });
+      await api.updateLocation(id, { name: editName, ...coordsPayload(editCoords) });
       setEditingId(null);
     });
 
@@ -59,7 +62,8 @@ export function LocationsSettings() {
       <div className="px-4 py-3 border-b border-slate-100">
         <h2 className="font-semibold text-navy">Job locations</h2>
         <p className="text-xs text-slate-500">
-          Pick-list for the job Location field. Staff can also add a new place from the job form. Hidden places stay on
+          Pick-list for the job Location field. Staff can also add a new place from the job form. Each place can have a
+          map pin; jobs at that location are pinned there unless the job has its own coordinates. Hidden places stay on
           existing jobs but are not offered for new ones.
         </p>
       </div>
@@ -80,13 +84,21 @@ export function LocationsSettings() {
         {items?.map((l) => (
           <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
             {editingId === l.id ? (
-              <div className="flex flex-wrap gap-2 items-center">
+              <div className="flex flex-wrap gap-2 items-start">
                 <input
                   className="input max-w-xs"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   autoFocus
                 />
+                <div className="w-80">
+                  <CoordinatesInput
+                    className="input"
+                    value={editCoords}
+                    onChange={setEditCoords}
+                    hint="Site pin used for jobs at this location."
+                  />
+                </div>
                 <button type="button" className="btn-primary text-xs" disabled={busy} onClick={() => saveEdit(l.id)}>
                   Save
                 </button>
@@ -95,7 +107,14 @@ export function LocationsSettings() {
                 </button>
               </div>
             ) : (
-              <span className={l.active ? 'text-navy' : 'text-slate-400 line-through'}>{l.name}</span>
+              <span>
+                <span className={l.active ? 'text-navy' : 'text-slate-400 line-through'}>{l.name}</span>
+                <span className="ml-2 text-[11px] text-slate-400">
+                  {l.latitude != null && l.longitude != null
+                    ? `pin ${formatCoordinates(l.latitude, l.longitude)}`
+                    : 'no pin'}
+                </span>
+              </span>
             )}
             {editingId !== l.id && (
               <div className="flex gap-2">
@@ -105,9 +124,10 @@ export function LocationsSettings() {
                   onClick={() => {
                     setEditingId(l.id);
                     setEditName(l.name);
+                    setEditCoords(formatCoordinates(l.latitude, l.longitude));
                   }}
                 >
-                  Rename
+                  Edit
                 </button>
                 <button
                   type="button"

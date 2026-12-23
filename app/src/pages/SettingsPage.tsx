@@ -100,6 +100,8 @@ const emptyDeptForm = (): DeptFormState => ({
 export function SettingsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'Admin';
+  const canManageTemplates = ['Coordinator', 'Manager', 'Admin'].includes(user?.role ?? '');
+  const canUploadInvoices = ['Finance', 'Admin'].includes(user?.role ?? '');
   const [users, setUsers] = useState<AppUserAccount[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [error, setError] = useState('');
@@ -173,12 +175,17 @@ export function SettingsPage() {
 
   if (!isAdmin) {
     return (
-      <div className="max-w-xl space-y-3">
-        <h1 className="text-2xl font-bold text-navy">Settings</h1>
-        <p className="text-sm text-slate-500">
-          User and department access is managed by Admin. Ask an administrator if you need access to another
-          department.
-        </p>
+      <div className="max-w-4xl space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-navy">Settings</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Departments and users are managed by Admin. Ask an administrator if you need access to another
+            department.
+          </p>
+        </div>
+        {canManageTemplates && <TimesheetDocsSettings />}
+        {canUploadInvoices && <InvoiceTrackerSettings />}
+        <LocationsSettings />
       </div>
     );
   }

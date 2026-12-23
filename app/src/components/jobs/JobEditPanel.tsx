@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api, type Client, type Department, type JobDetail } from '../../lib/api';
 import { DaysHint } from './TeamSlotsEditor';
 import { LocationPicker } from './LocationPicker';
+import { CoordinatesInput, coordsPayload } from './CoordinatesInput';
+import { formatCoordinates } from '../../lib/coords';
 
 const FULL_EDIT = ['Draft', 'Proposed'];
 const SOFT_EDIT = ['Active', 'PendingAcceptance'];
@@ -27,6 +29,7 @@ export function JobEditPanel({ job, clients, departments, onSaved }: Props) {
     title: job.title,
     scope: job.scope ?? '',
     location: job.location ?? '',
+    coords: formatCoordinates(job.latitude, job.longitude),
     startDate: job.startDate.slice(0, 10),
     endDate: job.endDate.slice(0, 10),
     priority: job.priority,
@@ -44,6 +47,7 @@ export function JobEditPanel({ job, clients, departments, onSaved }: Props) {
       title: job.title,
       scope: job.scope ?? '',
       location: job.location ?? '',
+      coords: formatCoordinates(job.latitude, job.longitude),
       startDate: job.startDate.slice(0, 10),
       endDate: job.endDate.slice(0, 10),
       priority: job.priority,
@@ -70,11 +74,13 @@ export function JobEditPanel({ job, clients, departments, onSaved }: Props) {
     setError('');
     try {
       const agreedPriceUsd = parsedPrice();
+      const coords = coordsPayload(form.coords);
       if (fullEdit) {
         await api.updateJob(job.id, {
           title: form.title,
           scope: form.scope || undefined,
           location: form.location || undefined,
+          ...coords,
           startDate: form.startDate,
           endDate: form.endDate,
           priority: form.priority,
@@ -89,6 +95,7 @@ export function JobEditPanel({ job, clients, departments, onSaved }: Props) {
           title: form.title,
           scope: form.scope || undefined,
           location: form.location || undefined,
+          ...coords,
           endDate: form.endDate,
           priority: form.priority,
           estimatedHours: Number(form.estimatedHours),
@@ -228,6 +235,14 @@ export function JobEditPanel({ job, clients, departments, onSaved }: Props) {
         <div className="sm:col-span-2">
           <label className="text-xs text-slate-500">Location</label>
           <LocationPicker value={form.location} onChange={(location) => setForm((f) => ({ ...f, location }))} />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="text-xs text-slate-500">Site coordinates (optional)</label>
+          <CoordinatesInput
+            value={form.coords}
+            onChange={(coords) => setForm((f) => ({ ...f, coords }))}
+            hint="Leave blank to pin the job at the selected location."
+          />
         </div>
         {fullEdit && (
           <div className="sm:col-span-2">

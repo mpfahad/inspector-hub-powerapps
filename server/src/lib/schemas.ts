@@ -232,10 +232,23 @@ export const bulkImportInspectorsSchema = z.object({
           .union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)])
           .optional()
           .nullable(),
+        highestQualification: z.string().trim().max(120).optional().nullable(),
+        certs: z
+          .array(
+            z.object({
+              code: z.string().trim().min(1).max(60),
+              name: z.string().trim().max(200).optional().nullable(),
+              issuer: z.string().trim().max(200).optional().nullable(),
+              issuedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+              expiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+            })
+          )
+          .max(50)
+          .optional(),
       })
     )
     .min(1)
-    .max(500),
+    .max(1000),
 });
 
 export const bulkImportJobTypesSchema = z.object({
@@ -247,14 +260,25 @@ export const bulkImportJobTypesSchema = z.object({
         name: z.string().trim().min(1).max(200),
         description: z.string().trim().max(2000).optional().nullable(),
         dayRateUsd: optionalUsd,
+        hourRateUsd: optionalUsd,
         defaultHours: optionalHours,
         active: z.coerce.boolean().optional(),
         /** Pipe-separated cert codes, e.g. NDT-UT-L2|IRATA-L1 */
         requiredCertCodes: z.string().trim().max(500).optional().nullable(),
+        requiredCerts: z
+          .array(
+            z.object({
+              code: z.string().trim().min(1).max(60),
+              name: z.string().trim().max(200).optional().nullable(),
+              mandatory: z.coerce.boolean().optional(),
+            })
+          )
+          .max(30)
+          .optional(),
       })
     )
     .min(1)
-    .max(200),
+    .max(500),
 });
 
 export const createClientSchema = z.object({

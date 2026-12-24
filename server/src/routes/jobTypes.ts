@@ -15,6 +15,7 @@ import {
 } from '../services/authz.js';
 import { sendRouteError } from '../lib/httpErrors.js';
 import { syncJobTypeRates } from '../services/jobTypeRates.js';
+import { certificationResolver } from '../lib/importMatch.js';
 
 const router = Router();
 router.use(authMiddleware);
@@ -74,9 +75,11 @@ router.post(
         name: string;
         description?: string | null;
         dayRateUsd?: number | null;
+        hourRateUsd?: number | null;
         defaultHours?: number | null;
         active?: boolean;
         requiredCertCodes?: string | null;
+        requiredCerts?: { code: string; name?: string | null; mandatory?: boolean }[];
       }[];
     };
 
@@ -95,31 +98,36 @@ router.post(
     const created: string[] = [];
     const updated: string[] = [];
     const errors: { code: string; error: string }[] = [];
+    const resolveCert = certificationResolver(await prisma.certification.findMany());
 
     for (const row of body.jobTypes) {
       const code = row.code.trim().toUpperCase();
       try {
         const rates = syncJobTypeRates({
           dayRateUsd: row.dayRateUsd,
+          hourRateUsd: row.hourRateUsd,
           defaultHours: row.defaultHours ?? 8,
         });
-        const certCodes = (row.requiredCertCodes ?? '')
-          .split(/[|;,]/)
-          .map((c) => c.trim().toUpperCase())
-          .filter(Boolean);
-        const certIds: number[] = [];
-        for (const certCode of certCodes) {
-          const cert = await prisma.certification.upsert({
-            where: { code: certCode },
-            create: { code: certCode, name: certCode, validityMonths: 60 },
-            update: {},
-          });
-          certIds.push(cert.id);
+        const wanted =
+          row.requiredCerts && row.requiredCerts.length > 0
+            ? row.requiredCerts
+            : (row.requiredCertCodes ?? '')
+                .split(/[|;,]/)
+                .map((c) => c.trim())
+                .filter(Boolean)
+                .map((c) => ({ code: c, name: null, mandatory: true }));
+        const requirements: { certificationId: number; mandatory: boolean }[] = [];
+        for (const w of wanted) {
+          const cert = await resolveCert(w.code, w.name);
+          if (requirements.some((r) => r.certificationId === cert.id)) continue;
+          requirements.push({ certificationId: cert.id, mandatory: w.mandatory ?? true });
         }
+        const certIds = requirements.map((r) => r.certificationId);
 
         const existing = await prisma.jobType.findFirst({
           where: { departmentId: body.departmentId, code },
         });
+        const hasRates = rates.dayRateUsd != null || rates.hourRateUsd != null;
 
         if (!existing) {
           const type = await prisma.jobType.create({
@@ -133,27 +141,30 @@ router.post(
               dayRateUsd: rates.dayRateUsd,
               hourRateUsd: rates.hourRateUsd,
               defaultHours: rates.defaultHours,
-              certRequirements: certIds.length
-                ? { create: certIds.map((certificationId) => ({ certificationId, mandatory: true })) }
-                : undefined,
+              certRequirements: certIds.length ? { create: requirements } : undefined,
             },
           });
           created.push(type.code);
         } else {
-          await prisma.jobTypeCertRequirement.deleteMany({ where: { jobTypeId: existing.id } });
+          // Blank rate / cert cells in the file keep what is already set.
+          if (certIds.length) {
+            await prisma.jobTypeCertRequirement.deleteMany({ where: { jobTypeId: existing.id } });
+          }
           await prisma.jobType.update({
             where: { id: existing.id },
             data: {
               name: row.name.trim(),
               description: row.description?.trim() || null,
               active: row.active ?? true,
-              defaultPriceUsd: rates.defaultPriceUsd,
-              dayRateUsd: rates.dayRateUsd,
-              hourRateUsd: rates.hourRateUsd,
-              defaultHours: rates.defaultHours,
-              certRequirements: certIds.length
-                ? { create: certIds.map((certificationId) => ({ certificationId, mandatory: true })) }
-                : undefined,
+              ...(hasRates
+                ? {
+                    defaultPriceUsd: rates.defaultPriceUsd,
+                    dayRateUsd: rates.dayRateUsd,
+                    hourRateUsd: rates.hourRateUsd,
+                    defaultHours: rates.defaultHours,
+                  }
+                : {}),
+              certRequirements: certIds.length ? { create: requirements } : undefined,
             },
           });
           updated.push(code);

@@ -12,6 +12,7 @@ import {
 } from '../lib/schemas.js';
 import { validateBody } from '../lib/validate.js';
 import { recordAudit } from '../services/audit.js';
+import { departmentMatcher } from '../lib/importMatch.js';
 
 const router = Router();
 router.use(authMiddleware);
@@ -212,8 +213,7 @@ router.post('/bulk-import', validateBody(bulkImportUsersSchema), async (req, res
     resetExistingPasswords?: boolean;
   };
 
-  const depts = await prisma.department.findMany();
-  const byCode = new Map(depts.map((d) => [d.code.toUpperCase(), d.id]));
+  const findDept = departmentMatcher(await prisma.department.findMany());
 
   const created: {
     id: number;
@@ -227,17 +227,17 @@ router.post('/bulk-import', validateBody(bulkImportUsersSchema), async (req, res
 
   for (const row of body.users) {
     const email = row.email.trim().toLowerCase();
-    const codes = (row.departmentCodes ?? []).map((c) => c.trim().toUpperCase()).filter(Boolean);
+    const codes = (row.departmentCodes ?? []).map((c) => c.trim()).filter(Boolean);
     const departmentIds: number[] = [];
     let badCode = false;
     for (const code of codes) {
-      const id = byCode.get(code);
-      if (!id) {
-        errors.push({ email, error: `Unknown department code: ${code}` });
+      const dept = findDept(code);
+      if (!dept) {
+        errors.push({ email, error: `Unknown department "${code}" — use a department code or name from Settings` });
         badCode = true;
         break;
       }
-      departmentIds.push(id);
+      departmentIds.push(dept.id);
     }
     if (badCode) continue;
 

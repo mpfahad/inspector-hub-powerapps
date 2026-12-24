@@ -24,6 +24,7 @@ import {
   inspectorQeApprovedSchema,
 } from '../lib/schemas.js';
 import { geocodeSampleLocation } from '../lib/geo.js';
+import { certificationResolver, departmentMatcher } from '../lib/importMatch.js';
 const staffRoles = ['Coordinator', 'Manager', 'Admin'] as const;
 
 /** Strip employee CTC/cost unless Admin (CM-013). Billable/job rate stays for staff. */
@@ -373,19 +374,25 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
             qeApproved?: boolean;
             baseLocation?: string | null;
             hireDate?: string | null;
+            highestQualification?: string | null;
+            certs?: { code: string; name?: string | null; issuer?: string | null; issuedOn: string; expiresOn: string }[];
           }[];
         };
-        const depts = await prisma.department.findMany();
-        const byCode = new Map(depts.map((d) => [d.code.toUpperCase(), d]));
+        const findDept = departmentMatcher(await prisma.department.findMany());
+        const resolveCert = certificationResolver(await prisma.certification.findMany());
         const created: string[] = [];
         const updated: string[] = [];
         const errors: { employeeNo: string; error: string }[] = [];
+        let certsSaved = 0;
 
         for (const row of body.inspectors) {
           const emp = row.employeeNo.trim();
-          const dept = byCode.get(row.departmentCode.trim().toUpperCase());
+          const dept = findDept(row.departmentCode);
           if (!dept) {
-            errors.push({ employeeNo: emp, error: `Unknown department code: ${row.departmentCode}` });
+            errors.push({
+              employeeNo: emp,
+              error: `Unknown department "${row.departmentCode}" — use a department code or name from Settings`,
+            });
             continue;
           }
           try {
@@ -406,6 +413,9 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
             qeApproved: row.qeApproved ?? false,
             baseLocation: row.baseLocation?.trim() || null,
             hireDate: row.hireDate ? new Date(`${row.hireDate}T12:00:00`) : null,
+            ...(row.highestQualification?.trim()
+              ? { highestQualification: row.highestQualification.trim() }
+              : {}),
           };
 
           const existing =
@@ -413,8 +423,9 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
             (await prisma.inspector.findFirst({ where: { name: data.name } }));
 
           try {
+            let inspectorId: number;
             if (!existing) {
-              await prisma.inspector.create({ data });
+              inspectorId = (await prisma.inspector.create({ data })).id;
               created.push(emp);
             } else {
               await prisma.inspector.update({
@@ -424,7 +435,25 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
                   employeeNo: emp,
                 },
               });
+              inspectorId = existing.id;
               updated.push(emp);
+            }
+            for (const c of row.certs ?? []) {
+              const cert = await resolveCert(c.code, c.name, c.issuer);
+              const issuedOn = new Date(`${c.issuedOn}T12:00:00`);
+              const expiresOn = new Date(`${c.expiresOn}T12:00:00`);
+              const status = certStatusFromExpiry(expiresOn);
+              const held = await prisma.inspectorCert.findFirst({
+                where: { inspectorId, certificationId: cert.id },
+              });
+              if (held) {
+                await prisma.inspectorCert.update({ where: { id: held.id }, data: { issuedOn, expiresOn, status } });
+              } else {
+                await prisma.inspectorCert.create({
+                  data: { inspectorId, certificationId: cert.id, issuedOn, expiresOn, status },
+                });
+              }
+              certsSaved += 1;
             }
           } catch (err) {
             errors.push({
@@ -442,11 +471,12 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
             total: body.inspectors.length,
             created: created.length,
             updated: updated.length,
+            certs: certsSaved,
             errors: errors.length,
           },
         });
 
-        res.json({ created, updated, errors });
+        res.json({ created, updated, errors, certsSaved });
       }
     );
 

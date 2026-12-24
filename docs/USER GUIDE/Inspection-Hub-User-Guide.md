@@ -125,14 +125,11 @@ Department → **Job types**.
 
 - Set **Day rate**, **Hour rate**, and **Default hours** (any two calculate the third).  
 - Attach required qualifications.  
-- **+ New job type**, or **Bulk upload**:
-
-```text
-code, name, description, dayRate, defaultHours, active, requiredCertCodes
-RA-TECH,Rope Access Tech,IRATA support,2200,8,Yes,IRATA-L1
-```
-
-Use `|` for several certs: `IRATA-L1|IRATA-L2`.
+- **+ New job type**, or **Bulk upload** (see [Bulk upload from a CSV file](#bulk-upload-from-a-csv-file)).  
+  Template columns: `Department_Code, Job_Type_Code, Job_Type_Name, Description, Day_Rate_QAR, Hour_Rate_QAR, Default_Hours, Active, Required_Cert_Code, Required_Cert_Name, Mandatory`.  
+  - Imports into the department you are in; rows for another department are skipped.  
+  - Several certificates: repeat the job type on another row with the next certificate.  
+  - Existing job types are updated by code. Blank rate or certificate cells keep what is already set.
 
 ---
 
@@ -142,14 +139,22 @@ Department → **Inspectors**.
 
 - Department **tabs** switch the workspace (one click moves you into that department).  
 - Search; filter by status and QE.  
-- **+ New employee**, or **Bulk upload**:
+- **+ New employee**, or **Bulk upload** (see [Bulk upload from a CSV file](#bulk-upload-from-a-csv-file)).  
+  Template columns: `Employee_No, Full_Name, Department_Code, Email, Job_Title, Status, QE_Approved, Highest_Qualification, Base_Location, Hire_Date, Cert_Code, Cert_Name, Cert_Issuer, Cert_Issued_On, Cert_Expires_On`.  
+  - Department: code or name (e.g. `ROPE` or `Rope Access`); it must already exist in Settings.  
+  - Several certificates: repeat the employee on another row with the next certificate.  
+  - Existing employees are updated by Employee_No.
 
-```text
-employeeNo,name,departmentCode,email,jobTitle,status,qeApproved,baseLocation,hireDate
-E9001,Jane Rope,ROPE,jane@applus.com,Rope Tech,Active,No,Doha,2024-01-15
-```
+### Bulk upload from a CSV file
 
-Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
+Used for employees, job types and users (Settings → Users → Bulk import).
+
+1. Click **Bulk upload**, then **Download the CSV template**.  
+2. Fill it in Excel, keeping the header row. Save with **File → Save As → CSV UTF-8 (Comma delimited)**.  
+3. Click **Choose CSV file…** and pick the file. The app checks it first and shows how many rows are ready, plus any rows that need attention (e.g. a bad email or date), which are not imported.  
+4. Click **Import**. The result shows what was created or updated.
+
+Dates: `YYYY-MM-DD` is safest; Excel dates such as `9/5/2021` are also read. New certificate codes are added to the qualification catalog; codes are matched loosely, so `IRATA_L3` and `IRATA-L3` are the same.
 
 ### On an inspector’s profile
 
@@ -190,7 +195,7 @@ Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 
 - Add or edit **Admin**, **Manager**, **Coordinator**.  
 - Give department access (or leave blank for all departments).  
-- Bulk import; temporary passwords are shown once for export.
+- Bulk import from a CSV file (template: `Email, Full_Name, Role, Department_Codes`); temporary passwords are shown once for export.
 
 ### Job locations
 

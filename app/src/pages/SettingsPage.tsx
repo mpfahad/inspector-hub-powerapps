@@ -6,6 +6,8 @@ import { InvoiceTrackerSettings } from '../components/settings/InvoiceTrackerSet
 import { TimesheetDocsSettings } from '../components/settings/TimesheetDocsSettings';
 import { PasswordRevealModal } from '../components/settings/PasswordRevealModal';
 import { LocationsSettings } from '../components/settings/LocationsSettings';
+import { CsvFileImport, type ImportOutcome } from '../components/common/CsvFileImport';
+import { USER_TEMPLATE, planUserImport, type UserImportRow } from '../lib/bulkImport';
 
 const ROLES = ['Admin', 'Manager', 'Coordinator', 'Finance'] as const;
 
@@ -34,36 +36,6 @@ function downloadCsv(filename: string, rows: string[][]) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-function parseImportText(text: string): {
-  email: string;
-  fullName: string;
-  role: string;
-  departmentCodes?: string[];
-}[] {
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (lines.length === 0) return [];
-
-  const first = lines[0].toLowerCase();
-  const hasHeader = first.includes('email') && (first.includes('name') || first.includes('fullname'));
-  const dataLines = hasHeader ? lines.slice(1) : lines;
-
-  return dataLines.map((line) => {
-    const parts = line.includes('\t') ? line.split('\t') : line.split(',').map((p) => p.trim());
-    const email = (parts[0] ?? '').trim();
-    const fullName = (parts[1] ?? email.split('@')[0] ?? 'User').trim();
-    const roleRaw = (parts[2] ?? 'Coordinator').trim();
-    const role = ROLES.find((r) => r.toLowerCase() === roleRaw.toLowerCase()) ?? 'Coordinator';
-    const deptPart = (parts[3] ?? '').trim();
-    const departmentCodes = deptPart
-      ? deptPart.split(/[|;]/).map((c) => c.trim()).filter(Boolean)
-      : undefined;
-    return { email, fullName, role, departmentCodes };
-  });
 }
 
 type FormState = {
@@ -113,7 +85,6 @@ export function SettingsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm());
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [bulkText, setBulkText] = useState('');
   const [showBulk, setShowBulk] = useState(false);
   const [resetExisting, setResetExisting] = useState(false);
   const [userSearch, setUserSearch] = useState('');
@@ -277,40 +248,27 @@ export function SettingsPage() {
     }
   };
 
-  const runBulkImport = async () => {
-    const rows = parseImportText(bulkText);
-    if (rows.length === 0) {
-      setError('Paste CSV or TSV rows: email, fullName, role, departmentCodes');
-      return;
-    }
-    setSaving(true);
-    setError('');
-    try {
-      const res = await api.bulkImportUsers({
-        users: rows,
-        resetExistingPasswords: resetExisting,
-      });
-      const withPwd = res.items.filter((i) => i.temporaryPassword);
-      setPasswordExport(
-        withPwd.map((i) => ({
-          email: i.email,
-          fullName: i.fullName,
-          role: i.role,
-          temporaryPassword: i.temporaryPassword,
-          action: i.action,
-        }))
-      );
-      if (res.errors.length) {
-        setError(res.errors.map((e) => `${e.email}: ${e.error}`).join('; '));
-      }
-      setShowBulk(false);
-      setBulkText('');
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Bulk import failed');
-    } finally {
-      setSaving(false);
-    }
+  const importUsers = async (users: UserImportRow[]): Promise<ImportOutcome> => {
+    const res = await api.bulkImportUsers({ users, resetExistingPasswords: resetExisting });
+    const withPwd = res.items.filter((i) => i.temporaryPassword);
+    setPasswordExport(
+      withPwd.map((i) => ({
+        email: i.email,
+        fullName: i.fullName,
+        role: i.role,
+        temporaryPassword: i.temporaryPassword,
+        action: i.action,
+      }))
+    );
+    await load();
+    const skipped = res.items.filter((i) => i.action === 'skipped').length;
+    return {
+      summary:
+        `${withPwd.length} user(s) given a temporary password` +
+        (skipped ? `; ${skipped} already existed and were skipped` : '') +
+        (withPwd.length ? '. Export the passwords from the pop-up — they are shown only once.' : '.'),
+      errors: res.errors.map((e) => `${e.email}: ${e.error}`),
+    };
   };
 
   const resetSelectedPasswords = async () => {
@@ -703,19 +661,24 @@ export function SettingsPage() {
         </div>
 
         {showBulk && (
-          <div className="settings-panel p-4 border-b border-slate-100 space-y-3">
-            <h3 className="text-sm font-semibold text-navy">Bulk import</h3>
-            <p className="text-xs text-slate-500">
-              One row per user: <span className="font-mono">email, fullName, role, departmentCodes</span>.
-              Dept codes like <span className="font-mono">LIFT|RIGS</span>; leave blank for all departments.
-              Random passwords are generated and shown once for export.
-            </p>
-            <textarea
-              className="input font-mono text-xs min-h-[140px]"
-              placeholder={'email,fullName,role,departmentCodes\nuser@applus.com,Jane Doe,Coordinator,LIFT'}
-              value={bulkText}
-              onChange={(e) => setBulkText(e.target.value)}
-            />
+          <CsvFileImport
+            className="settings-panel p-4 border-b border-slate-100 space-y-3"
+            title="Bulk import users"
+            noun="user"
+            templateName="users-template.csv"
+            template={USER_TEMPLATE}
+            help={
+              <>
+                One row per user. Role: {ROLES.join(', ')}. Department_Codes: codes or names separated by{' '}
+                <span className="font-mono">|</span> (e.g. <span className="font-mono">LIFT|RIGS</span>); leave
+                blank for all departments. Random passwords are generated and shown once for export.
+              </>
+            }
+            importLabel="Import & generate passwords"
+            plan={(table) => planUserImport(table, ROLES)}
+            onImport={importUsers}
+            onClose={() => setShowBulk(false)}
+          >
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -724,15 +687,7 @@ export function SettingsPage() {
               />
               Reset password for existing emails (otherwise skip)
             </label>
-            <div className="flex gap-2">
-              <button type="button" className="btn-primary text-sm" disabled={saving} onClick={runBulkImport}>
-                {saving ? 'Importing…' : 'Import & generate passwords'}
-              </button>
-              <button type="button" className="btn-secondary text-sm" onClick={() => setShowBulk(false)}>
-                Cancel
-              </button>
-            </div>
-          </div>
+          </CsvFileImport>
         )}
 
         {showForm && (

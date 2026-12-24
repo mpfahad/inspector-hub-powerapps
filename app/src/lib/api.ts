@@ -182,9 +182,11 @@ export const api = {
       name: string;
       description?: string | null;
       dayRateUsd?: number | null;
+      hourRateUsd?: number | null;
       defaultHours?: number | null;
       active?: boolean;
       requiredCertCodes?: string | null;
+      requiredCerts?: { code: string; name?: string | null; mandatory?: boolean }[];
     }[];
   }) =>
     request<{ created: string[]; updated: string[]; errors: { code: string; error: string }[] }>(
@@ -468,9 +470,16 @@ export const api = {
       qeApproved?: boolean;
       baseLocation?: string | null;
       hireDate?: string | null;
+      highestQualification?: string | null;
+      certs?: { code: string; name?: string | null; issuer?: string | null; issuedOn: string; expiresOn: string }[];
     }[];
   }) =>
-    request<{ created: string[]; updated: string[]; errors: { employeeNo: string; error: string }[] }>(
+    request<{
+      created: string[];
+      updated: string[];
+      errors: { employeeNo: string; error: string }[];
+      certsSaved?: number;
+    }>(
       '/api/inspectors/bulk-import',
       { method: 'POST', body: JSON.stringify(data) }
     ),

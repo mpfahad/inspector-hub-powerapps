@@ -44,7 +44,7 @@ router.get('/', requireRole(...STAFF_ROLES), async (req, res) => {
         ? { department: { code: departmentCode } }
         : staffInspectorDeptWhere(req.user!);
 
-  const [certifications, inspectors] = await Promise.all([
+  const [allCertifications, inspectors, deptJobTypes] = await Promise.all([
     prisma.certification.findMany({ orderBy: { code: 'asc' } }),
     prisma.inspector.findMany({
       where: { status: { not: 'Inactive' }, ...departmentFilter },
@@ -54,7 +54,19 @@ router.get('/', requireRole(...STAFF_ROLES), async (req, res) => {
       },
       orderBy: { name: 'asc' },
     }),
+    prisma.jobType.findMany({
+      where: { active: true, ...departmentFilter },
+      select: { certRequirements: { select: { certificationId: true } } },
+    }),
   ]);
+
+  // The department's qualifications: required by its job types or held by its inspectors.
+  const relevantIds = new Set<number>([
+    ...deptJobTypes.flatMap((t) => t.certRequirements.map((r) => r.certificationId)),
+    ...inspectors.flatMap((i) => i.inspectorCerts.map((c) => c.certificationId)),
+  ]);
+  const certifications = allCertifications.filter((c) => relevantIds.has(c.id));
+  const otherCertifications = allCertifications.filter((c) => !relevantIds.has(c.id));
 
   const inspectorRows = inspectors.map((ins) => ({
     id: ins.id,
@@ -111,6 +123,7 @@ router.get('/', requireRole(...STAFF_ROLES), async (req, res) => {
 
   res.json({
     certifications,
+    otherCertifications,
     inspectors: inspectorRows,
     coverage,
     expiringList,

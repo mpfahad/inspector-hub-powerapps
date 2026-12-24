@@ -23,6 +23,11 @@ export const RELEASES: Release[] = [
         body: 'Bulk upload on Inspectors, Job types and Settings → Users now takes a CSV file instead of pasted text. Click Bulk upload → Download the CSV template, fill it in Excel, save as CSV and choose the file. The app checks every row first and lists any problems (e.g. a bad email or date) before importing. Department can be a code or a name, Excel dates are accepted, and employee certificates and job-type required certificates can be included (one per row).',
         roles: STAFF,
       },
+      {
+        title: 'Competency matrix per department',
+        body: 'The Competency matrix now shows only the qualifications used in that department — those required by its job types or held by its inspectors — so coverage % and gaps reflect the department. To record a qualification that is not listed, use “Show another qualification…” above the matrix.',
+        roles: STAFF,
+      },
     ],
   },
   {

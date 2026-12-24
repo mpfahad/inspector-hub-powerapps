@@ -40,6 +40,7 @@ export function CompetencyPage() {
   const [edit, setEdit] = useState<EditTarget | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [extraIds, setExtraIds] = useState<number[]>([]);
 
   const load = () => {
     if (!dept) return;
@@ -47,13 +48,19 @@ export function CompetencyPage() {
   };
 
   useEffect(() => {
+    setExtraIds([]);
     load();
   }, [dept?.id]);
 
   if (!dept) return <p className="text-slate-500">Loading department…</p>;
   if (!data) return <p className="text-slate-500">Loading competency matrix…</p>;
 
-  const { certifications, inspectors, coverage, expiringList, gaps, stats } = data;
+  const { inspectors, coverage, expiringList, gaps, stats } = data;
+  const others = (data.otherCertifications ?? []).filter((c) => !extraIds.includes(c.id));
+  const certifications = [
+    ...data.certifications,
+    ...(data.otherCertifications ?? []).filter((c) => extraIds.includes(c.id)),
+  ];
 
   const openCell = (
     inspector: CompetencyData['inspectors'][0],
@@ -138,7 +145,7 @@ export function CompetencyPage() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <KpiCard label="Workforce coverage" value={`${stats.coveragePct}%`} sub={`${inspectors.length} inspectors tracked`} />
-        <KpiCard label="Certifications" value={stats.certCount} sub="In catalog" accent="text-steel" />
+        <KpiCard label="Certifications" value={stats.certCount} sub="Used in this department" accent="text-steel" />
         <KpiCard label="Expiring ≤ 90 days" value={stats.expiringSoon} sub="Action required" accent="text-amber-700" />
         <KpiCard label="Expired" value={stats.expired} sub="Blocks assignment" accent="text-red-600" />
       </div>
@@ -147,8 +154,28 @@ export function CompetencyPage() {
         <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-semibold text-navy">Skills by inspector</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Each cell = one certification held</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Qualifications required by {dept.name} job types or held by its inspectors. Each cell = one
+              certification held.
+            </p>
           </div>
+          {canEdit && others.length > 0 && (
+            <select
+              className="input text-xs py-1 w-auto"
+              value=""
+              onChange={(e) => {
+                const id = Number(e.target.value);
+                if (id) setExtraIds((ids) => [...ids, id]);
+              }}
+            >
+              <option value="">Show another qualification…</option>
+              {others.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} — {c.name}
+                </option>
+              ))}
+            </select>
+          )}
           <div className="flex flex-wrap gap-3 text-xs text-slate-500">
             <span className="flex items-center gap-1"><span className="h-3 w-3 rounded bg-teal/30 border" />Valid</span>
             <span className="flex items-center gap-1"><span className="h-3 w-3 rounded bg-amber-100 border" />Expiring</span>

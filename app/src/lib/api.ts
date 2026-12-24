@@ -1093,6 +1093,8 @@ export type DepartmentOverview = {
 
 export type CompetencyData = {
   certifications: Certification[];
+  /** Catalog qualifications not used by this department (can be shown on demand). */
+  otherCertifications?: Certification[];
   inspectors: {
     id: number;
     employeeNo: string;

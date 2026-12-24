@@ -49,6 +49,11 @@ export const RELEASES: Release[] = [
         body: 'Est. hours are now split across the team by days on site, so a 64 h job with two inspectors shows 64 h allocated (not 128 h) in progress, planner and dashboard load.',
         roles: STAFF,
       },
+      {
+        title: 'Map shows job sites',
+        body: 'The Jobs map now pins each job at its own location, not the client’s office. You can add optional site coordinates on a job (paste "lat, lng" or a Google Maps link), and set a pin for each place under Settings → Job locations. Jobs with no location show as a hollow, approximate dot at the client office. Client coordinates are now labelled as the office and appear only when “Show client offices” is ticked.',
+        roles: STAFF_FIN,
+      },
     ],
   },
 ];

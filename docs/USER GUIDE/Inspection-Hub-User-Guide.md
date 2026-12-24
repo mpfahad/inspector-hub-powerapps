@@ -44,9 +44,13 @@
 
 Also on the left:
 
-- **Clients** — shared client list  
-- **Settings** — Admin only (users, departments)  
-- **Bell** — notifications  
+- **Clients** — shared client list. A client's coordinates are its **office** only; jobs are mapped at their own location.  
+- **Settings** — Admin: everything. Coordinator / Manager: timesheet templates + job locations. Finance: invoice tracker + job locations.  
+- **Bell** — notifications, including **What's new** after each update  
+
+### What's new
+
+After an update, a **What's new** banner appears at the top of the page, and a matching notification is added to the bell. Click **Show details** to see what changed for your role, or **Got it** to hide the banner. Clicking the bell notification opens the details again.
 
 **← All departments** returns you to the home cards.
 
@@ -87,13 +91,14 @@ On **Jobs**, the page order is:
    - Day jobs use **day rate**; hourly jobs use **hour rate**.  
 4. Fill client, dates, location, priority.  
    - **Location** — pick from the list (type to filter) or type your own; **+ Add “…” to the list** saves a new place for everyone.  
+   - **Site coordinates (optional)** — only for an exact spot within the location. Paste `latitude, longitude` (e.g. `24.9917, 51.5492`) or a Google Maps link; it is converted when you leave the field. Leave it blank to use the location’s pin.  
    - Under **Job end**, a hint shows the number of days (start and end included). Board cards show it too, e.g. `2026-12-01 — 2026-12-03 · 3d`.  
 5. **Assign later** (job stays Proposed) or **Assign now** (fill inspector rows → job becomes Active). In each **Inspector** field, type to search by name or employee number; **This department** inspectors are listed first, then **Other departments**.  
 6. Save.
 
 ### On the job
 
-- **Edit** — title, dates, hours, location, scope, **Price (QAR)** (while Draft / Proposed / Active).  
+- **Edit** — title, dates, hours, location, site coordinates, scope, **Price (QAR)** (while Draft / Proposed / Active).  
 - **Assign / reassign** — rates prefill from the job type.  
 - **Email team** — after assign, click the **envelope** icon on the job card or job detail. Your **default mail app** opens with **all** assignees in **To** (job details + a short **Outlook calendar** link) — you only click **Send**. Inspectors without an email on file are skipped (tooltip says who).  
   To use **Classic Outlook**, set it as Windows’ default app for **mailto** / Email (Settings → Apps → Default apps). The “new” Outlook app often takes over otherwise.  
@@ -105,7 +110,11 @@ On **Jobs**, the page order is:
 
 ### Map
 
+- Each dot is a **job at its own site**, so one client with several sites shows several dots.  
 - **Blue** = New · **Green** = Active · **Gray** = Completed.  
+- Where the pin comes from: the job’s **site coordinates** if set, otherwise the pin of its **Location** (Settings → Job locations).  
+- A **hollow** dot is approximate: the job has no location pin, so it is shown at the client office. Add a location or coordinates to fix it. The footer shows how many jobs have no pin at all.  
+- Tick **Show client offices** to add client offices as grey dashed rings.  
 - Same filters as the board. Pop-out available for a larger view.
 
 ---
@@ -162,7 +171,14 @@ Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 
 ---
 
-## Settings (Admin)
+## Settings
+
+| Section | Who can use it |
+|---------|----------------|
+| Departments, Users & access | Admin |
+| Timesheet templates | Coordinator, Manager, Admin |
+| Invoice tracker upload | Finance, Admin |
+| Job locations (add, edit name and pin, hide, delete) | Everyone with Settings |
 
 ### Departments
 
@@ -179,7 +195,8 @@ Department **code** must already exist (e.g. `LIFT`, `NDT`, `ROPE`).
 ### Job locations
 
 - The list behind the **Location** field on jobs.  
-- **Add location**, **Rename**, **Hide** (stays on old jobs, leaves the pick-list) or **Delete**.
+- **Add location**, **Edit**, **Hide** (stays on old jobs, leaves the pick-list) or **Delete**.  
+- Each place can have an optional **pin** (`latitude, longitude` or a Google Maps link). Jobs at that location are mapped there. Each row shows `pin …` or `no pin`.
 
 ---
 

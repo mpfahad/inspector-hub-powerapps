@@ -11,10 +11,11 @@ Short technical reference for developers and IT. End-user navigation: [`USER GUI
 
 Department-centric web app for **field inspection operations** in Qatar:
 
-- Plan and track inspection **jobs** (board, list, map)
+- Plan and track inspection **jobs** (board, list, map). The map pins each job at its **own site**, with optional coordinates; client offices are an optional layer (CM-068)
 - **Assign** inspectors with cert / QE rules; Outlook **mailto** on assign
 - **Planner** (click / drag a day to **quick schedule**, CM-063), leave, competency, reports (incl. **Cancelled jobs**, CM-062)
-- **Location pick-list** (Admin-editable, free text allowed, CM-059); inclusive **day counts** on dates (CM-060); type-to-search **inspector picker**, own department first (CM-061)
+- **Location pick-list** (editable in Settings, with optional pin per place; free text allowed, CM-059 / CM-068); inclusive **day counts** on dates (CM-060); type-to-search **inspector picker**, own department first (CM-061)
+- **What's new** banner and bell notification for each release (CM-069)
 - **Activity logs** (auto from schedule using Est. hours; productive default 100%)
 - **DOCX timesheet** fill/print/mailto from job data (placeholders)
 - **Finance** invoice tracker upload + per-dept invoicing status
@@ -205,7 +206,7 @@ Live notes: [`DOCKER-LIVE.md`](./DOCKER-LIVE.md).
 
 | Role | Access |
 |------|--------|
-| **Coordinator** | Dept jobs, assign, planner, reports (non-cost), inspectors (billable edit), timesheet print, templates |
+| **Coordinator** | Dept jobs, assign, planner, reports (non-cost), inspectors, job type billable rates, timesheet print, templates, job locations |
 | **Manager** | Same + leave approve |
 | **Admin** | All staff + Settings users/depts + CTC/cost + Finance break-glass |
 | **Finance** | Invoice tracker upload (Settings); invoicing views; timesheet template config; **not** job create/assign |
@@ -218,7 +219,7 @@ Live notes: [`DOCKER-LIVE.md`](./DOCKER-LIVE.md).
 | `FINANCE_ROLES` | Finance, Admin (tracker upload) |
 
 Department ACL (`UserDepartmentAccess`): empty = all depts; non-empty = scoped (CM-022 / CM-034).  
-Billable edit: Coordinator/Manager/Admin (CM-052); CTC: Admin only.
+Billable rate lives on the **job type** (CM-066; inspector billable removed, superseding CM-052). CTC: Admin only.
 
 ---
 
@@ -238,11 +239,13 @@ Billable edit: Coordinator/Manager/Admin (CM-052); CTC: Admin only.
 | `/api/auth` | Login, logout, session |
 | `/api/jobs` | CRUD, assign, complete, price, pipeline; Est. hours sync auto-logs |
 | `/api/activity-logs` | Create / batch / update / delete |
-| `/api/map` | Clients + jobs for map |
+| `/api/map` | Jobs pinned at the site (`pinSource`: job / site / client), client offices, count of jobs without a pin (CM-068) |
 | `/api/reports` | Activity, performance, overdue; **`/costs` Admin only** |
-| `/api/inspectors` | Profiles; costs (billable staff / CTC Admin) |
+| `/api/inspectors` | Profiles; costs (CTC Admin only) |
 | `/api/planner` | Capacity / conflicts; bars follow each assignment's mob/demob dates |
-| `/api/locations` | Job location pick-list: list, add, rename, hide, delete (CM-059) |
+| `/api/locations` | Job location pick-list: list, add, edit name + optional pin, hide, delete (CM-059 / CM-068) |
+| `/api/release-notes` | What's new items for the signed-in role (CM-069) |
+| `/api/notifications` | Bell notifications (incl. release notes) |
 | `/api/timesheets` | Period helper generate / PDF (ops helper, not commercial template) |
 | `/api/timesheet-docs` | Placeholders, DOCX templates, fill, mailto-preview (CM-056) |
 | `/api/invoicing` | Job invoice list, CSV upload, sample, import history (CM-046) |
@@ -269,9 +272,14 @@ Mutating routes generally use Zod. Job mutations use `STAFF_ROLES` (Finance excl
 | `components/planner/QuickScheduleModal.tsx` | Planner quick schedule: add to open job or create short job (CM-063) |
 | `components/jobs/LocationPicker.tsx` | Location type-to-filter picker (CM-059) |
 | `components/jobs/TeamSlotsEditor.tsx` | Team rows, inspector search picker, day-count hint (CM-060 / CM-061) |
-| `routes/locations.ts` | Location pick-list API |
+| `routes/locations.ts` | Location pick-list API; `loadSiteLookup` for map pins |
+| `lib/geo.ts` | `resolvePin`: job coords → location pin → client office (approximate); Qatar place-name geocodes |
+| `components/jobs/CoordinatesInput.tsx` | Optional site coordinates ("lat, lng" or Google Maps link) on New / Edit job (CM-068) |
+| `components/jobs/JobsMapPanel.tsx` | Jobs map: site pins, hollow approximate pins, optional client office rings |
+| `services/releaseNotes.ts` | Release list (role-tagged); posts one bell notification per user per release at boot (CM-069) |
+| `components/layout/WhatsNewBanner.tsx` | What's new banner above every page; dismissal per browser |
 
-Boot: `promoteAssignedJobsToActive` → auto-close → refresh open-job auto logs; seed placeholders + sample DOCX template.
+Boot: `promoteAssignedJobsToActive` → auto-close → refresh open-job auto logs; seed placeholders + sample DOCX template; seed job locations (with pins); one-time clear of job coordinates copied from the client (CM-068); post release-note notifications (CM-069).
 
 ---
 
@@ -290,10 +298,12 @@ Core: `User`, `UserDepartmentAccess`, `Inspector`, `Client`, `Department`, `Job`
 | `TimesheetPlaceholder` | `{{key}}` registry |
 | `TimesheetDocTemplate` | Namable DOCX on disk |
 | `Location` | Job location pick-list (CM-059; migration `20261223120000_locations`) |
+| `Location.latitude`, `longitude` | Optional pin per place (CM-068; migration `20261224090000_location_coords`) |
+| `Notification` | Bell items; release notes use link `#whats-new` (CM-069) |
 
 - Money fields often `*Usd` in schema; UI displays **QAR**  
 - Assignment stores cost snapshot at assign  
-- Geo on Client / Job  
+- Geo: `Job.latitude/longitude` = optional exact site; `Location` pin = place; `Client` coords = **office only**  
 
 Schema: `server/prisma/schema.prisma`
 
@@ -307,11 +317,15 @@ Schema: `server/prisma/schema.prisma`
 | CM-046 | Implemented | Finance role + invoice tracker + dept Invoicing |
 | CM-047–050 | Implemented | Applus theme, dark mode, inspectors tabs, polish |
 | CM-051 | Rejected | In-app timesheet-ref invoicing hub |
-| CM-052 | Implemented | Coordinator billable edit |
 | CM-053 | Implemented | Auto logs from Est. hours |
 | CM-054 | Implemented | Productive default 100% |
 | CM-055 | Not implemented | Report Making job type |
 | CM-056 | Implemented | DOCX timesheet templates + job print/mailto |
+| CM-059–063 | Implemented | Location pick-list, day counts, inspector search, cancelled jobs in reports, planner quick schedule |
+| CM-066 | Implemented | Job type rate is the billable rate; team-total Price (supersedes CM-052) |
+| CM-067 | Implemented | Allocated hours split across the team |
+| CM-068 | Implemented | Map pins at job location; optional site coordinates; client = office |
+| CM-069 | Implemented | What's new banner + bell notification + email bulletin |
 
 Full register: [`CHANGE-MANAGER.md`](./CHANGE-MANAGER.md) · effort: [`CHANGE-MANAGER-EFFORT.md`](./CHANGE-MANAGER-EFFORT.md).
 

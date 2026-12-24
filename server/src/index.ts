@@ -103,9 +103,11 @@ app.listen(PORT, () => {
   ensureDefaultLocations().catch((err) => {
     console.error('Failed to seed default locations', err);
   });
-  postReleaseNotifications().catch((err) => {
-    console.error("Failed to post What's new notifications", err);
-  });
+  postReleaseNotifications()
+    .then((created) => console.log(`What's new: ${created} new notification(s) posted`))
+    .catch((err) => {
+      console.error("Failed to post What's new notifications", err);
+    });
   // CM-034: auto-close overdue jobs hourly (also runs inside promoteAssignedJobsToActive at boot)
   setInterval(() => {
     autoCloseJobsPastEndDate().catch((err) => {

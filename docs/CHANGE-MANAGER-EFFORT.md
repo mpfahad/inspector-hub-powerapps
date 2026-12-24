@@ -128,6 +128,8 @@ Work that created the local UAT stack (Express / Prisma / React, core jobs/plann
 | CM-065 | Rejected | Email envelope inactive for TPI | 0 | 0 | 2026-12-23: dropped by stakeholder |
 | CM-066 | Implemented | Streamline rates (job type = billable; team-total Price; report maths) | 2.50 | 125 | Actual |
 | CM-067 | Implemented | Allocated hours split across team (bug fix) | 0.75 | 38 | Actual |
+| CM-068 | Implemented | Map pins at job location; optional site coordinates; client = office | 2.50 | 125 | Actual |
+| CM-069 | Implemented | What's new banner + bell notification + email bulletin | 1.00 | 50 | Actual |
 
 When implemented, move to the register above with **Actual** hours and refresh totals.
 
@@ -151,6 +153,8 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | CM-061 | 2026-12-23 | Inspector search, own dept first | 2.00 | 120 | 100 | Est. |
 | CM-062 | 2026-12-23 | Cancelled jobs in reports, out of utilization | 2.50 | 150 | 125 | Est. |
 | CM-063 | 2026-12-23 | Planner quick schedule | 2.00 | 120 | 100 | Actual |
+| CM-068 | 2026-12-23 | Job-location map pins + optional coordinates | 2.50 | 150 | 125 | Actual |
+| CM-069 | 2026-12-23 | What's new banner + release notifications | 1.00 | 60 | 50 | Actual |
 
 ---
 
@@ -166,7 +170,8 @@ When implemented, move to the register above with **Actual** hours and refresh t
 | CM-046 + CM-056 | 9.00 | **450 QAR** |
 | CM-059 … CM-063 (2026-12-23) | 9.00 | **450 QAR** |
 | CM-066 + CM-067 | 3.25 | **163 QAR** |
-| **Grand total (est.)** | **309.75** | **15,488 QAR** |
+| CM-068 + CM-069 | 3.50 | **175 QAR** |
+| **Grand total (est.)** | **313.25** | **15,663 QAR** |
 
 ### Rounded management summary
 
@@ -194,4 +199,4 @@ Then refresh **Running totals**.
 
 ---
 
-*Last updated: 2026-12-23 (CM-059–CM-063 implemented; CM-065 rejected)*
+*Last updated: 2026-12-23 (CM-059–CM-063, CM-068, CM-069 implemented; CM-065 rejected)*

@@ -84,9 +84,10 @@ All decisions are recorded in `CHANGE-MANAGER.md`, including implemented, reject
 
 Department-centric web app for **field inspection operations** in Qatar:
 
-- Plan and track inspection **jobs** (board, list, map)
+- Plan and track inspection **jobs** (board, list, map); the map pins each job at its own site
 - **Assign** inspectors with cert / QE rules; Outlook **mailto** on assign
 - **Planner**, leave, competency, reports
+- **What's new** banner and bell notification after each update
 - **Activity logs** (auto from schedule using Est. hours; productive default 100%)
 - **DOCX timesheet** fill/print/mailto from job data (placeholders)
 - **Finance** invoice tracker upload + per-department invoicing status
@@ -143,6 +144,8 @@ stateDiagram-v2
 | Planner / leave / competency | Working | Confirm capacity rules |
 | Planner quick schedule | Working | Click / drag an inspector's days to add them to a job or create a short job |
 | Location pick-list, day counts, inspector search | Working | Confirm seed locations with TPI |
+| Jobs map at job site | Working | Optional site coordinates per job and pin per location; client offices are an optional layer. Confirm site pins with TPI |
+| What's new notice | Working | Banner + bell after each update; email bulletin sent separately |
 | Cancelled jobs (board + Reports) | Working | Excluded from utilization |
 | Monthly / unit-rate billing | Not built | Deferred (CM-057, CM-064) |
 | Activity logs | Working | Auto hours from Est. hours; productive 100% by default |
@@ -246,11 +249,17 @@ flowchart LR
 | CM-046 | Implemented in mockup | Finance role + invoice tracker + dept invoicing |
 | CM-047–050 | Implemented in mockup | Applus theme, dark mode, inspector tabs, polish |
 | CM-051 | Rejected | In-app timesheet-ref invoicing hub |
-| CM-052 | Implemented in mockup | Coordinator billable edit |
 | CM-053 | Implemented in mockup | Auto logs from Est. hours |
 | CM-054 | Implemented in mockup | Productive default 100% |
 | CM-055 | Not built | Report Making job type |
 | CM-056 | Implemented in mockup | DOCX timesheet templates + job print/mailto |
+| CM-057, CM-064 | Deferred | Monthly and unit-rate billing |
+| CM-058, CM-065 | Rejected | TPI department setup; email envelope for TPI |
+| CM-059–063 | Implemented in mockup | Location pick-list, day counts, inspector search, cancelled jobs in reports, planner quick schedule |
+| CM-066 | Implemented in mockup | Job type rate is the billable rate; team-total Price |
+| CM-067 | Implemented in mockup | Allocated hours split across the team |
+| CM-068 | Implemented in mockup | Map pins at job location; optional site coordinates |
+| CM-069 | Implemented in mockup | What's new banner + bell notification + email bulletin |
 
 Full register: `CHANGE-MANAGER.md`.
 

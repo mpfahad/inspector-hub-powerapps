@@ -104,7 +104,7 @@ app.listen(PORT, () => {
     console.error('Failed to seed default locations', err);
   });
   postReleaseNotifications()
-    .then((created) => console.log(`What's new: ${created} new notification(s) posted`))
+    .then((created) => console.log(`What's new: ${created} notification(s) posted or updated`))
     .catch((err) => {
       console.error("Failed to post What's new notifications", err);
     });

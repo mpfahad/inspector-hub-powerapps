@@ -1,0 +1,34 @@
+---
+description: Every user-visible change must be added to the in-app What's new notice
+alwaysApply: true
+---
+
+# Add every change to the What's new notice
+
+Whenever you implement, fix or change anything a user can see or do in Inspection Hub (new feature,
+changed behaviour, bug fix users would notice, new/renamed field or page), add an item to `RELEASES`
+in `server/src/services/releaseNotes.ts` **in the same commit**. Purely internal refactors, docs-only
+or test-only changes are exempt.
+
+- Entry `id`/`date` = today (`YYYY-MM-DD`). If today's entry exists, append the item to it; otherwise
+  add a new entry at the **top** with title `What's new in Inspection Hub — <D Month YYYY>`.
+- Item: short `title` (2–6 words) and a plain-language `body` that tells the user where to find it and
+  what to do. No code names, CM numbers or internal file names.
+- `roles`: `STAFF` (Coordinator, Manager, Admin) or `STAFF_FIN` (also Finance). Only use roles that
+  can actually see the change.
+- Name the product **Inspection Hub** only.
+
+```ts
+{
+  title: 'Bulk upload from a CSV file',
+  body: 'Bulk upload on Inspectors and Job types now takes a CSV file. Click Bulk upload → Download the CSV template…',
+  roles: STAFF,
+},
+```
+
+How it reaches users: on API start each user gets a bell notification per release; items added to an
+already-announced release update that notification and mark it unread; the banner shows again because
+its dismissal is tied to the item count. Live only gets it after **Update** (pull + rebuild).
+
+For bigger releases also update the email bulletin in `docs/release-notes/` and log the change in
+`docs/CHANGE-MANAGER.md`.

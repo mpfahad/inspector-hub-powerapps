@@ -7,8 +7,24 @@ export type Release = { id: string; date: string; title: string; items: ReleaseI
 const STAFF: UserRole[] = ['Coordinator', 'Manager', 'Admin'];
 const STAFF_FIN: UserRole[] = ['Coordinator', 'Manager', 'Admin', 'Finance'];
 
-/** Newest first. Add a release here; users get a bell notification + banner on next login. */
+/**
+ * Newest first. Every user-visible change gets an item here (see .cursor/rules/release-notes.mdc).
+ * Same day → add to that day's entry; otherwise add a new entry at the top.
+ * On API start users get a bell notification; adding items to an announced release re-notifies.
+ */
 export const RELEASES: Release[] = [
+  {
+    id: '2026-12-24',
+    date: '2026-12-24',
+    title: "What's new in Inspection Hub — 24 December 2026",
+    items: [
+      {
+        title: 'Bulk upload from a CSV file',
+        body: 'Bulk upload on Inspectors, Job types and Settings → Users now takes a CSV file instead of pasted text. Click Bulk upload → Download the CSV template, fill it in Excel, save as CSV and choose the file. The app checks every row first and lists any problems (e.g. a bad email or date) before importing. Department can be a code or a name, Excel dates are accepted, and employee certificates and job-type required certificates can be included (one per row).',
+        roles: STAFF,
+      },
+    ],
+  },
   {
     id: '2026-12-23',
     date: '2026-12-23',
@@ -67,7 +83,10 @@ export function releasesForRole(role: UserRole): Release[] {
 /** Hash on the current page; the app banner re-opens when it sees it. */
 export const WHATS_NEW_LINK = '#whats-new';
 
-/** Post one bell notification per release per user (idempotent by title). */
+/**
+ * One bell notification per release per user (matched by title). If items were added to a
+ * release since it was posted, the notification text is updated and marked unread again.
+ */
 export async function postReleaseNotifications() {
   const users = await prisma.user.findMany({ select: { email: true, role: true } });
   let created = 0;
@@ -79,18 +98,20 @@ export async function postReleaseNotifications() {
     for (const u of users) {
       const items = release.items.filter((i) => i.roles.includes(u.role));
       if (items.length === 0) continue;
+      const body = `${items.map((i) => i.title).join(' · ')}. Open for details.`;
       const exists = await prisma.notification.findFirst({
         where: { userEmail: u.email, title: release.title },
-        select: { id: true },
+        select: { id: true, body: true },
       });
-      if (exists) continue;
+      if (exists) {
+        if (exists.body !== body) {
+          await prisma.notification.update({ where: { id: exists.id }, data: { body, read: false } });
+          created += 1;
+        }
+        continue;
+      }
       await prisma.notification.create({
-        data: {
-          userEmail: u.email,
-          title: release.title,
-          body: `${items.map((i) => i.title).join(' · ')}. Open for details.`,
-          link: WHATS_NEW_LINK,
-        },
+        data: { userEmail: u.email, title: release.title, body, link: WHATS_NEW_LINK },
       });
       created += 1;
     }

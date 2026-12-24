@@ -158,6 +158,7 @@ Dates: `YYYY-MM-DD` is safest; Excel dates such as `9/5/2021` are also read. New
 
 ### On an inspector’s profile
 
+- **Edit details** — name, email, job title, department, base location, hire date, highest qualification (employee number cannot be changed). The email is shown under the name on the profile and in the Inspectors list.  
 - Toggle **QE approved**.  
 - Set status (Active / On leave / Training / Inactive).  
 - **Mark inactive** — keeps history, leaves the assignable pool.  

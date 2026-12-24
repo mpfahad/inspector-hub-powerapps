@@ -211,6 +211,7 @@ export const updateInspectorSchema = z.object({
     .optional()
     .nullable(),
   baseLocation: z.string().trim().max(200).optional().nullable(),
+  highestQualification: z.string().trim().max(120).optional().nullable(),
   weeklyCapacityHrs: z.coerce.number().finite().positive().max(168).optional(),
   qeApproved: z.coerce.boolean().optional(),
   status: z.enum(['Active', 'OnLeave', 'Training', 'Inactive']).optional(),

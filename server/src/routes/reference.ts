@@ -566,6 +566,7 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
         jobTitle?: string | null;
         hireDate?: string | null;
         baseLocation?: string | null;
+        highestQualification?: string | null;
         weeklyCapacityHrs?: number;
         qeApproved?: boolean;
         status?: 'Active' | 'OnLeave' | 'Training' | 'Inactive';
@@ -614,6 +615,8 @@ function crudRouter(model: 'client' | 'inspector' | 'department' | 'certificatio
                 ? new Date(`${body.hireDate}T12:00:00`)
                 : null,
           baseLocation: body.baseLocation === undefined ? undefined : body.baseLocation || null,
+          highestQualification:
+            body.highestQualification === undefined ? undefined : body.highestQualification || null,
           weeklyCapacityHrs: body.weeklyCapacityHrs,
           qeApproved: body.qeApproved,
           status: body.status,

@@ -608,6 +608,9 @@ export function InspectorsPage() {
                           <Link to={href} className="text-navy hover:text-teal">
                             {i.name}
                           </Link>
+                          {i.email && (
+                            <div className="text-xs font-normal text-slate-500 mt-0.5 break-all">{i.email}</div>
+                          )}
                           {loan && (
                             <div className="text-xs text-amber-800 mt-1">
                               On loan · {loan.jobDept} · {loan.jobRef}

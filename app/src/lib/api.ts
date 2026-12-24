@@ -447,6 +447,7 @@ export const api = {
       jobTitle?: string | null;
       hireDate?: string | null;
       baseLocation?: string | null;
+      highestQualification?: string | null;
       weeklyCapacityHrs?: number;
       qeApproved?: boolean;
       status?: string;
@@ -1030,6 +1031,7 @@ export type AppNotification = {
 
 export type InspectorDetail = Inspector & {
   baseLocation?: string | null;
+  hireDate?: string | null;
   yearsExperience?: number;
   weeklyCapacityHrs?: number;
   costHistory?: InspectorCostHistory[];

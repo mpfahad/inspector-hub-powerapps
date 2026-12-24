@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   api,
   type Certification,
+  type Department,
   type InspectorDetail,
   type InspectorCert,
 } from '../lib/api';
@@ -28,6 +29,121 @@ function isJobCurrentlyOverdue(job: { endDate?: string; status?: string; complet
   if (job.status && !['Active', 'PendingAcceptance', 'Proposed'].includes(job.status)) return false;
   const today = toDateOnly(new Date().toISOString());
   return today > toDateOnly(job.endDate);
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function InspectorDetailsEditor({
+  inspector,
+  onSaved,
+  onCancel,
+}: {
+  inspector: InspectorDetail;
+  onSaved: () => Promise<unknown>;
+  onCancel: () => void;
+}) {
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [form, setForm] = useState({
+    name: inspector.name,
+    email: inspector.email ?? '',
+    jobTitle: inspector.jobTitle ?? '',
+    departmentId: String(inspector.department.id),
+    baseLocation: inspector.baseLocation ?? '',
+    hireDate: inspector.hireDate ? inspector.hireDate.slice(0, 10) : '',
+    highestQualification: inspector.highestQualification ?? '',
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api.departments().then(setDepartments).catch(() => setDepartments([]));
+  }, []);
+
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!form.name.trim()) return setError('Name is required.');
+    if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) return setError('Enter a valid email or leave it blank.');
+    setSaving(true);
+    try {
+      await api.updateInspector(inspector.id, {
+        name: form.name.trim(),
+        email: form.email.trim() || null,
+        jobTitle: form.jobTitle.trim() || null,
+        departmentId: Number(form.departmentId),
+        baseLocation: form.baseLocation.trim() || null,
+        hireDate: form.hireDate || null,
+        highestQualification: form.highestQualification.trim() || null,
+      });
+      await onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save details');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={save} className="mt-6 rounded-lg border border-teal/30 p-4 space-y-3">
+      <h3 className="text-sm font-semibold text-navy">Edit details · {inspector.employeeNo}</h3>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <label className="text-sm">
+          <span className="label">Full name</span>
+          <input className="input" value={form.name} onChange={set('name')} required />
+        </label>
+        <label className="text-sm">
+          <span className="label">Email</span>
+          <input className="input" type="email" value={form.email} onChange={set('email')} placeholder="name@applus.com" />
+        </label>
+        <label className="text-sm">
+          <span className="label">Job title</span>
+          <input className="input" value={form.jobTitle} onChange={set('jobTitle')} />
+        </label>
+        <label className="text-sm">
+          <span className="label">Department</span>
+          <select className="input" value={form.departmentId} onChange={set('departmentId')}>
+            {(departments.length ? departments : [inspector.department]).map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="label">Base location</span>
+          <input className="input" value={form.baseLocation} onChange={set('baseLocation')} />
+        </label>
+        <label className="text-sm">
+          <span className="label">Hire date</span>
+          <input className="input" type="date" value={form.hireDate} onChange={set('hireDate')} />
+        </label>
+        <label className="text-sm">
+          <span className="label">Highest qualification</span>
+          <input
+            className="input"
+            value={form.highestQualification}
+            onChange={set('highestQualification')}
+            placeholder="e.g. Diploma, Graduate"
+          />
+        </label>
+      </div>
+      <p className="text-xs text-slate-500">
+        Employee number can't be changed here. Status, QE approval and certificates are edited below.
+      </p>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" className="btn-primary text-sm" disabled={saving}>
+          {saving ? 'Saving…' : 'Save details'}
+        </button>
+        <button type="button" className="btn-secondary text-sm" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
 }
 
 function statusLabel(status: string) {
@@ -111,6 +227,7 @@ export function InspectorDetailPage() {
   const [savingCost, setSavingCost] = useState(false);
   const [qeBusy, setQeBusy] = useState(false);
   const [qeError, setQeError] = useState('');
+  const [editingDetails, setEditingDetails] = useState(false);
   const [form, setForm] = useState({
     certificationId: '',
     issuedOn: '',
@@ -230,8 +347,25 @@ export function InspectorDetailPage() {
               {inspector.baseLocation ? ` · ${inspector.baseLocation}` : ''}
               {inspector.highestQualification ? ` · ${inspector.highestQualification}` : ''}
             </p>
+            <p className="text-sm mt-1">
+              {inspector.email ? (
+                <a href={`mailto:${inspector.email}`} className="text-teal hover:underline">
+                  {inspector.email}
+                </a>
+              ) : (
+                <span className="text-slate-400">No email on file</span>
+              )}
+              {inspector.hireDate && (
+                <span className="text-slate-500"> · Hired {inspector.hireDate.slice(0, 10)}</span>
+              )}
+            </p>
           </div>
           <div className="flex flex-wrap gap-2 items-center">
+            {canManageCerts && !editingDetails && (
+              <button type="button" className="btn-secondary text-xs" onClick={() => setEditingDetails(true)}>
+                Edit details
+              </button>
+            )}
             {inspector.qeApproved && <span className="badge bg-teal/10 text-teal">QE approved</span>}
             <span className="badge bg-slate-100">{inspector.status}</span>
             {canManageCerts && (
@@ -261,6 +395,17 @@ export function InspectorDetailPage() {
             )}
           </div>
         </div>
+
+        {canManageCerts && editingDetails && (
+          <InspectorDetailsEditor
+            inspector={inspector}
+            onCancel={() => setEditingDetails(false)}
+            onSaved={async () => {
+              setEditingDetails(false);
+              await load();
+            }}
+          />
+        )}
 
         {canManageCerts && (
           <div className="mt-6 rounded-lg border border-slate-200 p-4 space-y-3">
